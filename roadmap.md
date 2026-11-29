@@ -28,3 +28,6 @@
 - [ ] Nahradit neplatný model motivačních dopisů – plán schválen; blokuje chybějící dokumentace Gateway Messages pro tento projekt a neověřené obnovení AI přístupu; kód nezměněn
 - [x] Krok 4: kontaktní možnosti u firemních nabídek (CV / zpráva / e-mail), přihlášky, Moje přihlášky se stažením, přehled pro firmu, upozornění e-mailem, mazání 6 měsíců po uzavření
 - [x] Zobrazení e-mailu se jen počítá zvlášť (bez upozornění, bez limitu), není to přihláška
+- [x] Job cards: Kč/hour pay (ČNB + verified minimums), data-backed tags, 5 quick filters (dashboard + Leslie)
+- [ ] Fill missing minimum wages (SE, CH, AT, DK, FI, IT, ES, US, CA, other NO sectors) — waiting on owner
+- [x] Probe SkiJobs.com as a source (report only)
