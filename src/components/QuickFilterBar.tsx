@@ -4,18 +4,30 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import type { QuickFacet } from "@/lib/jobFacts";
 
 export interface QuickFilters {
   countries: string[];
   categories: string[];
   /** "all" | "seasonal" | "permanent" */
   type: "all" | "seasonal" | "permanent";
+  /** One-click constraints shared with Leslie's search_catalog. */
+  facets: QuickFacet[];
 }
+
+const FACET_OPTIONS: Array<{ value: QuickFacet; label: string }> = [
+  { value: "winter", label: "Zimní sezóna" },
+  { value: "summer", label: "Letní sezóna" },
+  { value: "immediate", label: "Nástup ihned" },
+  { value: "accommodation", label: "S ubytováním" },
+  { value: "english", label: "Stačí angličtina" },
+];
 
 export const defaultQuickFilters: QuickFilters = {
   countries: [],
   categories: [],
   type: "all",
+  facets: [],
 };
 
 interface QuickFilterBarProps {
@@ -98,11 +110,12 @@ const QuickFilterBar = ({
   const activeCount = useMemo(() => {
     let n = filters.countries.length + filters.categories.length;
     if (filters.type !== "all") n += 1;
+    n += filters.facets.length;
     return n;
   }, [filters]);
 
   const clearAll = () =>
-    onChange({ countries: [], categories: [], type: "all" });
+    onChange({ countries: [], categories: [], type: "all", facets: [] });
 
   return (
     <div className="bg-card rounded-xl border border-border p-3 mb-4">
@@ -152,6 +165,24 @@ const QuickFilterBar = ({
             );
           })}
         </div>
+
+        {FACET_OPTIONS.map((opt) => {
+          const active = filters.facets.includes(opt.value);
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange({ ...filters, facets: active ? filters.facets.filter((f) => f !== opt.value) : [...filters.facets, opt.value] })}
+              className={`h-9 text-xs font-medium px-3 rounded-full border transition-colors flex items-center gap-1 ${
+                active ? "bg-primary text-primary-foreground border-primary" : "border-border text-foreground hover:bg-secondary"
+              }`}
+            >
+              {active && <Check className="w-3 h-3" />}
+              {opt.label}
+            </button>
+          );
+        })}
 
         {activeCount > 0 && (
           <Button

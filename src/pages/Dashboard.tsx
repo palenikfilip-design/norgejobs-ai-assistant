@@ -4,7 +4,8 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useUser, mergeProfilePreset } from "@/context/UserContext";
 import { matchJobsEnhanced, type EnhancedJob } from "@/utils/jobMatching";
-import { useLiveMatches, liveMatchToJob } from "@/hooks/useLiveMatches";
+import { useLiveMatches, liveMatchToJob, type CatalogFacts } from "@/hooks/useLiveMatches";
+import { matchesAllFacets, QUICK_FACETS } from "@/lib/jobFacts";
 import EnhancedJobCard from "@/components/EnhancedJobCard";
 import BlurredJobCard from "@/components/BlurredJobCard";
 import PresetSwitcher from "@/components/PresetSwitcher";
@@ -125,6 +126,7 @@ const Dashboard = () => {
         countries: Array.isArray(parsed.countries) ? parsed.countries : [],
         categories: Array.isArray(parsed.categories) ? parsed.categories : [],
         type: ["all", "seasonal", "permanent"].includes(parsed.type) ? parsed.type : "all",
+        facets: Array.isArray(parsed.facets) ? parsed.facets.filter((f: string) => (QUICK_FACETS as string[]).includes(f)) : [],
       };
     } catch {
       return defaultQuickFilters;
@@ -228,6 +230,16 @@ const Dashboard = () => {
           return quickFilters.type === "seasonal" ? looksSeasonal : !looksSeasonal;
         }
         return quickFilters.type === "seasonal" ? seasonal : !seasonal;
+      });
+    }
+    if (quickFilters.facets.length > 0) {
+      jobs = jobs.filter((j) => {
+        const c = (j as { catalog?: CatalogFacts | null }).catalog;
+        if (!c) return false;
+        return matchesAllFacets({
+          englishOk: c.english_ok, accommodation: c.accommodation, startsImmediately: c.starts_immediately,
+          seasonKind: c.season_kind, seasonYears: c.season_years,
+        }, quickFilters.facets);
       });
     }
     if (filters.keyword) {

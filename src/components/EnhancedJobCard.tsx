@@ -27,6 +27,11 @@ import { employerSlugFromUrl } from "@/lib/employerJobs";
 import { useEmployerCompany } from "@/hooks/useEmployerCompany";
 import { TRUST_LABELS } from "@/lib/companies";
 import { formatViews, useJobViewCount, registerJobView } from "@/utils/jobViews";
+import { useTranslation } from "react-i18next";
+import { usePayReference } from "@/hooks/usePayReference";
+import { buildPayLine } from "@/lib/jobPay";
+import { jobTags } from "@/lib/jobFacts";
+import type { CatalogFacts } from "@/hooks/useLiveMatches";
 
 interface EnhancedJobCardProps {
   job: EnhancedJob;
@@ -68,7 +73,30 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
     warnings?: string[];
     companySignal?: string | null;
     sourcePortal?: string;
+    catalog?: CatalogFacts | null;
+    category?: string | null;
   };
+  const catalog = jobExtras.catalog ?? null;
+  const { i18n } = useTranslation();
+  const lang = (i18n.resolvedLanguage || i18n.language || "cs").startsWith("en") ? "en" : "cs";
+  const payRef = usePayReference();
+  const payLine = useMemo(() => buildPayLine({
+    salaryText: catalog?.salary ?? (job.salary && !/not specified/i.test(job.salary) ? job.salary : null),
+    salaryMin: catalog?.salary_min,
+    salaryMax: catalog?.salary_max,
+    currency: catalog?.currency,
+    country: catalog?.country ?? job.country,
+    category: catalog?.display_category ?? jobExtras.category ?? null,
+    ratesCzk: payRef.ratesCzk,
+    minimumWages: payRef.minimumWages,
+  }), [catalog, job.salary, job.country, jobExtras.category, payRef]);
+  const tags = useMemo(() => catalog ? jobTags({
+    beginnerFriendly: catalog.beginner_friendly,
+    englishOk: catalog.english_ok,
+    accommodation: catalog.accommodation,
+    seasonKind: catalog.season_kind,
+    seasonYears: catalog.season_years,
+  }, lang) : [], [catalog, lang]);
   const scoreDimensions = jobExtras.scoreDimensions ?? null;
   const jobWarnings = Array.isArray(jobExtras.warnings) ? jobExtras.warnings : [];
   const companySignalKey = jobExtras.companySignal ?? null;
@@ -86,13 +114,6 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
   // Treat near-zero / nonsense salaries as "not specified"
   const hasRealSalary = !!parsedRaw && (parsedRaw.max ?? parsedRaw.min ?? 0) > 100;
   const parsed = hasRealSalary ? parsedRaw : null;
-  const salaryDisplay = hasRealSalary && parsed
-    ? `${formatCurrency(parsed.min / 12, parsed.currency)} – ${formatCurrency(parsed.max / 12, parsed.currency)}/month`
-    : formatSalaryWithEur(job.salary, job.country);
-  const salaryMissing = salaryDisplay === "Plat neuvedeno";
-  const monthlyConverted = parsed && userCurrency !== parsed.currency
-    ? `≈ ${formatCurrency(convertCurrency(parsed.min / 12, parsed.currency, userCurrency), userCurrency)} – ${formatCurrency(convertCurrency(parsed.max / 12, parsed.currency, userCurrency), userCurrency)}/month`
-    : null;
 
   const costInsight = useMemo(() => {
     if (!parsed) return null;
@@ -284,17 +305,27 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
             </div>
           )}
 
-          {/* Salary section */}
-          <div className="bg-secondary/50 rounded-lg p-3 mb-3">
-            <div className="flex items-center gap-1.5 mb-1">
+          {/* Pay in CZK per hour */}
+          <div className="bg-secondary/50 rounded-lg p-3 mb-3" data-testid="pay-line">
+            <div className="flex items-center gap-1.5">
               <Banknote className="w-4 h-4 text-accent" />
-              <span className={`font-medium text-sm ${salaryMissing ? "text-muted-foreground italic" : "text-foreground"}`}>{salaryDisplay}</span>
-              <InfoTooltip content="Měsíční plat v originální měně inzerátu. Pokud se tvá měna liší, přepočet je uveden níže." />
+              <span className={`font-semibold text-sm ${payLine.kind === "none" ? "text-muted-foreground italic" : "text-foreground"}`}>{payLine.text}</span>
+              <InfoTooltip content={payLine.kind === "minimum"
+                ? `Inzerát plat neuvádí. Zobrazujeme minimum pro tuto zemi/obor (${payLine.year}), přepočteno denním kurzem ČNB.`
+                : "Přepočteno denním kurzem ČNB. Měsíční a roční částky jsou přepočtené na hodinu při 40 h týdně (cca)."} />
+              {payLine.kind === "minimum" && (
+                <a href={payLine.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground">zdroj</a>
+              )}
             </div>
-            {monthlyConverted && (
-              <p className="text-sm font-medium text-accent ml-5.5">{monthlyConverted}</p>
-            )}
           </div>
+
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-3" data-testid="job-tags">
+              {tags.map((t) => (
+                <span key={t} className="text-xs font-medium px-2 py-1 rounded-full bg-secondary text-secondary-foreground border border-border">{t}</span>
+              ))}
+            </div>
+          )}
 
           {/* AI Summary */}
           <p className="text-sm text-foreground/80 mb-3">{job.aiSummary}</p>

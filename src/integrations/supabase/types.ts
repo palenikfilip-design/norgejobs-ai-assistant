@@ -316,6 +316,30 @@ export type Database = {
         }
         Relationships: []
       }
+      cnb_fetch_state: {
+        Row: {
+          id: boolean
+          last_error: string | null
+          last_parsed_at: string | null
+          request_id: number | null
+          requested_at: string | null
+        }
+        Insert: {
+          id?: boolean
+          last_error?: string | null
+          last_parsed_at?: string | null
+          request_id?: number | null
+          requested_at?: string | null
+        }
+        Update: {
+          id?: boolean
+          last_error?: string | null
+          last_parsed_at?: string | null
+          request_id?: number | null
+          requested_at?: string | null
+        }
+        Relationships: []
+      }
       companies: {
         Row: {
           approved_at: string | null
@@ -671,6 +695,30 @@ export type Database = {
           is_active?: boolean
           last_run_at?: string | null
           sector?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      exchange_rates: {
+        Row: {
+          currency: string
+          czk_per_unit: number
+          rate_date: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          currency: string
+          czk_per_unit: number
+          rate_date: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          currency?: string
+          czk_per_unit?: number
+          rate_date?: string
+          source?: string
           updated_at?: string
         }
         Relationships: []
@@ -1297,6 +1345,54 @@ export type Database = {
         }
         Relationships: []
       }
+      minimum_wages: {
+        Row: {
+          country: string
+          country_code: string
+          created_at: string
+          currency: string
+          hourly_amount: number
+          id: string
+          label: string
+          notes: string | null
+          sector: string
+          source_url: string
+          updated_at: string
+          valid_from: string
+          year: number
+        }
+        Insert: {
+          country: string
+          country_code: string
+          created_at?: string
+          currency: string
+          hourly_amount: number
+          id?: string
+          label?: string
+          notes?: string | null
+          sector?: string
+          source_url: string
+          updated_at?: string
+          valid_from: string
+          year: number
+        }
+        Update: {
+          country?: string
+          country_code?: string
+          created_at?: string
+          currency?: string
+          hourly_amount?: number
+          id?: string
+          label?: string
+          notes?: string | null
+          sector?: string
+          source_url?: string
+          updated_at?: string
+          valid_from?: string
+          year?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age: number | null
@@ -1390,6 +1486,7 @@ export type Database = {
           additional_locations: Json
           archiles_confidence: number
           archiles_notes: string | null
+          beginner_friendly: boolean
           benefits: Json
           category: string | null
           company: string | null
@@ -1402,6 +1499,7 @@ export type Database = {
           deactivation_reason: string | null
           description: string | null
           display_category: string
+          english_ok: boolean
           enriched_at: string | null
           enrichment_version: number
           expat_openness: string
@@ -1419,6 +1517,7 @@ export type Database = {
           needs_review: boolean
           positions_available: number
           posted_at: string | null
+          quick_facts_at: string | null
           raw_data: Json | null
           region: string | null
           reviewed_at: string | null
@@ -1429,10 +1528,13 @@ export type Database = {
           salary_max: number | null
           salary_min: number | null
           salary_normalized_eur: number | null
+          season_kind: string | null
+          season_years: string | null
           skill_class: Database["public"]["Enums"]["job_skill_class"] | null
           skill_level: string
           source_id: string | null
           source_portal: string
+          starts_immediately: boolean
           summary_cs: string | null
           title: string
           title_cs: string | null
@@ -1447,6 +1549,7 @@ export type Database = {
           additional_locations?: Json
           archiles_confidence?: number
           archiles_notes?: string | null
+          beginner_friendly?: boolean
           benefits?: Json
           category?: string | null
           company?: string | null
@@ -1459,6 +1562,7 @@ export type Database = {
           deactivation_reason?: string | null
           description?: string | null
           display_category?: string
+          english_ok?: boolean
           enriched_at?: string | null
           enrichment_version?: number
           expat_openness?: string
@@ -1476,6 +1580,7 @@ export type Database = {
           needs_review?: boolean
           positions_available?: number
           posted_at?: string | null
+          quick_facts_at?: string | null
           raw_data?: Json | null
           region?: string | null
           reviewed_at?: string | null
@@ -1486,10 +1591,13 @@ export type Database = {
           salary_max?: number | null
           salary_min?: number | null
           salary_normalized_eur?: number | null
+          season_kind?: string | null
+          season_years?: string | null
           skill_class?: Database["public"]["Enums"]["job_skill_class"] | null
           skill_level?: string
           source_id?: string | null
           source_portal: string
+          starts_immediately?: boolean
           summary_cs?: string | null
           title: string
           title_cs?: string | null
@@ -1504,6 +1612,7 @@ export type Database = {
           additional_locations?: Json
           archiles_confidence?: number
           archiles_notes?: string | null
+          beginner_friendly?: boolean
           benefits?: Json
           category?: string | null
           company?: string | null
@@ -1516,6 +1625,7 @@ export type Database = {
           deactivation_reason?: string | null
           description?: string | null
           display_category?: string
+          english_ok?: boolean
           enriched_at?: string | null
           enrichment_version?: number
           expat_openness?: string
@@ -1533,6 +1643,7 @@ export type Database = {
           needs_review?: boolean
           positions_available?: number
           posted_at?: string | null
+          quick_facts_at?: string | null
           raw_data?: Json | null
           region?: string | null
           reviewed_at?: string | null
@@ -1543,10 +1654,13 @@ export type Database = {
           salary_max?: number | null
           salary_min?: number | null
           salary_normalized_eur?: number | null
+          season_kind?: string | null
+          season_years?: string | null
           skill_class?: Database["public"]["Enums"]["job_skill_class"] | null
           skill_level?: string
           source_id?: string | null
           source_portal?: string
+          starts_immediately?: boolean
           summary_cs?: string | null
           title?: string
           title_cs?: string | null
@@ -2069,7 +2183,10 @@ export type Database = {
     Functions: {
       ai_budget_increment: { Args: { _cost: number }; Returns: undefined }
       ai_budget_remaining_today: { Args: never; Returns: number }
+      backfill_job_quick_facts: { Args: { _limit: number }; Returns: number }
       cleanup_old_job_applications: { Args: never; Returns: number }
+      cnb_request_rates: { Args: never; Returns: number }
+      cnb_store_rates: { Args: never; Returns: number }
       compute_cultural_context: {
         Args: { origin: string; residence: string; since: string }
         Returns: Json
@@ -2100,6 +2217,17 @@ export type Database = {
         Returns: boolean
       }
       is_privileged_writer: { Args: never; Returns: boolean }
+      job_quick_facts: {
+        Args: {
+          _desc: string
+          _fs: Json
+          _ref: string
+          _seasonal: boolean
+          _skill: string
+          _title: string
+        }
+        Returns: Json
+      }
       liveness_acquire_lease: { Args: { _seconds: number }; Returns: number }
       map_display_category: { Args: { _cat: string }; Returns: string }
       owns_company: { Args: { _company_id: string }; Returns: boolean }

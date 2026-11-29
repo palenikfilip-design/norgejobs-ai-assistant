@@ -29,6 +29,37 @@ export interface LiveMatch {
   dimensions?: Record<string, number> | null;
   warnings?: string[] | null;
   company_signal?: string | null;
+  /** Catalog facts joined from public_jobs (pay line + tags). */
+  catalog?: CatalogFacts | null;
+}
+
+export interface CatalogFacts {
+  salary: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  currency: string | null;
+  country: string | null;
+  company: string | null;
+  display_category: string | null;
+  accommodation: string | null;
+  beginner_friendly: boolean;
+  english_ok: boolean;
+  starts_immediately: boolean;
+  season_kind: "winter" | "summer" | null;
+  season_years: string | null;
+}
+
+const CATALOG_COLS = "url,salary,salary_min,salary_max,currency,country,company,display_category,accommodation,beginner_friendly,english_ok,starts_immediately,season_kind,season_years";
+
+async function loadCatalogFacts(urls: string[]): Promise<Map<string, CatalogFacts>> {
+  const out = new Map<string, CatalogFacts>();
+  const unique = Array.from(new Set(urls.filter(Boolean)));
+  for (let i = 0; i < unique.length; i += 25) {
+    const { data, error } = await supabase.from("public_jobs").select(CATALOG_COLS).in("url", unique.slice(i, i + 25));
+    if (error) { console.error("catalog facts load failed:", error); continue; }
+    for (const r of (data ?? []) as Array<CatalogFacts & { url: string }>) out.set(r.url, r);
+  }
+  return out;
 }
 
 function formatSalary(
@@ -59,7 +90,6 @@ export function liveMatchToJob(m: LiveMatch): Job & { matchScore?: number } {
   return {
     id: `live_${m.source_portal}_${m.external_id}`,
     title: m.title,
-    company: m.company || "Unknown employer",
     country: m.country || "Unknown",
     city: m.location || "—",
     salary: formatSalary(m.salary_min, m.salary_max, m.currency),
@@ -82,6 +112,8 @@ export function liveMatchToJob(m: LiveMatch): Job & { matchScore?: number } {
     scoreDimensions: m.dimensions ?? null,
     warnings: Array.isArray(m.warnings) ? m.warnings : [],
     companySignal: m.company_signal ?? null,
+    company: m.company || m.catalog?.company || "Unknown employer",
+    catalog: m.catalog ?? null,
   } as Job & {
     matchScore?: number;
     matchReasons?: string[];
@@ -90,6 +122,7 @@ export function liveMatchToJob(m: LiveMatch): Job & { matchScore?: number } {
     scoreDimensions?: Record<string, number> | null;
     warnings?: string[];
     companySignal?: string | null;
+    catalog?: CatalogFacts | null;
   };
 }
 
@@ -219,7 +252,8 @@ export function useLiveMatches(avatar: unknown | null) {
       setLastUpdated(newest);
     }
     void refreshHiddenStats();
-    return rows.map(cachedRowToMatch);
+    const facts = await loadCatalogFacts(rows.map((r) => r.job_url));
+    return rows.map((r) => ({ ...cachedRowToMatch(r), catalog: facts.get(r.job_url) ?? null }));
   }, [refreshHiddenStats, activePresetId]);
 
   const fetchFromApiAndCache = useCallback(async (): Promise<{ matches: LiveMatch[]; added: number }> => {

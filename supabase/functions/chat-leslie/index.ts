@@ -82,6 +82,7 @@ ABSOLUTNÍ PRAVIDLA (neporušuj nikdy):
 - Estimovaný plat (salary_is_estimated=true) NIKDY neprezentuj jako jistý. V odpovědi piš "odhad ~X €/měs".
 - RESPEKTUJ ZEMI uživatele. Když uživatel řekl konkrétní zemi (např. "Norsko"), preset MUSÍ obsahovat tu zemi. Když search_catalog vrátí převážně z JINÉ země než kterou chtěl, ŘEKNI to upřímně: "Norsko bohužel zatím nemám moc obsazené, tady jsou podobné ze Švédska — chceš upozornit, až přibydou norské?" — nikdy tiše nezamlčuj, že jde o náhradu.
 - KOMENTUJ PLAT vůči cíli uživatele. Když znáš jeho salary_min (z presetu/zprávy), u zobrazených nabídek krátce zmiň: "Tyhle pozice mají odhadem kolem {X} €, což odpovídá tvému cíli {Y} €" nebo "Některé jsou pod tvým cílem {Y} €, ale ukázala jsem je, protože jinak sedí." Estimáty označ "odhad".
+- RYCHLÉ FILTRY: Když uživatel chce zimní/letní sezónu, nástup ihned, ubytování nebo práci, kde stačí angličtina, předej v search_catalog season="winter"/"summer", start_immediately=true, accommodation_included=true, english_ok=true. Jsou to tvrdé podmínky — výsledky je vždy splňují; když nic nenajdeš, řekni to upřímně.
 - TYP PRÁCE (skill_level): Když uživatel řekne "manuální / fyzická / bez kvalifikace / nepotřebuji vzdělání / brigáda / pomocná práce / dělník", nastav v create_preset i search_catalog skill_level="manual". Když řekne "kvalifikovaná / odborná / IT / inženýr / specialista", nastav "skilled". "Vedoucí / manažer" → "management". Jinak nech "any". Tohle je TVRDÉ pravidlo — manual seeker NESMÍ dostat specialisty, inženýry, manažery, učitele ani strategisty.
 - HODNOCENÍ UŽIVATELE — pravidla pro reakci:
    * Kategorie/vlastnosti nabídek označených 👎 (NELÍBÍ SE) = uživatel je ODMÍTL. NEnavrhuj je znovu a hledej OD NICH PRYČ.
@@ -167,6 +168,10 @@ const TOOLS = [
           categories: { type: "array", items: { type: "string" }, description: "Multiple categories (e.g. ['hospitality','construction']). When provided, results will be a balanced mix across them." },
           salary_min_eur: { type: "number" },
           seasonal: { type: "boolean" },
+          season: { type: "string", enum: ["winter","summer"], description: "Zimní sezóna (winter) nebo letní sezóna (summer). HARD filter." },
+          start_immediately: { type: "boolean", description: "Jen nabídky s nástupem ihned. HARD filter." },
+          accommodation_included: { type: "boolean", description: "Jen nabídky se zajištěným ubytováním. HARD filter." },
+          english_ok: { type: "boolean", description: "Jen nabídky, kde stačí angličtina (místní jazyk není nutný). HARD filter." },
           skill_level: {
             type: "string",
             enum: ["manual","skilled","management","any"],
@@ -191,13 +196,22 @@ const TOOLS = [
   },
 ];
 
-const SELECT_COLS = "id,title,title_cs,summary_cs,company,location,country,salary_normalized_eur,salary_estimated_eur,salary_is_estimated,salary,currency,url,display_category,category,trust_score,additional_locations,skill_class,foreigner_friendly,foreigner_signals";
+const SELECT_COLS = "season_kind,season_years,starts_immediately,english_ok,beginner_friendly,accommodation,id,title,title_cs,summary_cs,company,location,country,salary_normalized_eur,salary_estimated_eur,salary_is_estimated,salary,currency,url,display_category,category,trust_score,additional_locations,skill_class,foreigner_friendly,foreigner_signals";
 
 type SearchAttempt = {
   countries: string[] | null;
   categories: string[] | null;
   salaryMin: number | null;
   label: string;
+  facets?: SearchFacets;
+};
+
+/** Quick-filter constraints shared with the dashboard; never relaxed by the cascade. */
+export type SearchFacets = {
+  season: "winter" | "summer" | null;
+  startImmediately: boolean;
+  accommodationIncluded: boolean;
+  englishOk: boolean;
 };
 
 async function executeSearch(
@@ -218,6 +232,11 @@ async function executeSearch(
   if (attempt.categories && attempt.categories.length > 0) {
     q = q.in("display_category", attempt.categories);
   }
+  const currentFacets = attempt.facets;
+  if (currentFacets?.season) q = q.eq("season_kind", currentFacets.season);
+  if (currentFacets?.startImmediately) q = q.eq("starts_immediately", true);
+  if (currentFacets?.accommodationIncluded) q = q.eq("accommodation", "included");
+  if (currentFacets?.englishOk) q = q.eq("english_ok", true);
   if (attempt.salaryMin) {
     const floor = Math.floor(attempt.salaryMin * 0.8);
     q = q.or(`salary_normalized_eur.gte.${floor},salary_estimated_eur.gte.${floor},and(salary_normalized_eur.is.null,salary_estimated_eur.is.null)`);
@@ -381,6 +400,12 @@ async function runSearch(args: Record<string, unknown>, userId: string) {
   const requestedCats = Array.from(new Set(rawCats));
   const category = requestedCats[0] ?? null;
   const salaryMin = typeof args.salary_min_eur === "number" ? args.salary_min_eur : null;
+  const currentFacets: SearchFacets = {
+    season: args.season === "winter" || args.season === "summer" ? args.season : null,
+    startImmediately: args.start_immediately === true,
+    accommodationIncluded: args.accommodation_included === true,
+    englishOk: args.english_ok === true,
+  };
   let skillLevel = typeof args.skill_level === "string" ? args.skill_level.toLowerCase().trim() : "";
   // ENFORCE: if AI omitted skill_level (especially on a "broaden" follow-up call),
   // inherit it from the user's active Leslie preset. This stops the relax cascade
@@ -449,6 +474,7 @@ async function runSearch(args: Record<string, unknown>, userId: string) {
   // INTENTIONALLY no global-anywhere fallback — better to return empty than
   // ship San Francisco finance jobs to a Scandinavian manual-work seeker.
 
+  for (const a of attempts) a.facets = currentFacets;
   let chosen: { attempt: SearchAttempt; jobs: any[] } | null = null;
   const tried: Array<{ label: string; count: number; counts: Record<string, number> }> = [];
   for (const a of attempts) {
@@ -465,7 +491,7 @@ async function runSearch(args: Record<string, unknown>, userId: string) {
     return {
       jobs: [],
       fallback_level: "none_in_region",
-      requested: { countries, category, salary_min_eur: salaryMin, skill_level: skillLevel || null },
+      requested: { countries, category, salary_min_eur: salaryMin, skill_level: skillLevel || null, filters: currentFacets },
       tried,
       message: countries.length && category
         ? `Zatím pro tebe v ${rawCountries.join("/") || countries.join("/")} nemám nic v ${category}${skillLevel === "manual" ? " (manuální práce)" : ""}.`
@@ -480,7 +506,7 @@ async function runSearch(args: Record<string, unknown>, userId: string) {
   return {
     jobs: withUrls,
     fallback_level: chosen.attempt.label,
-    requested: { countries, categories: requestedCats, salary_min_eur: salaryMin, skill_level: skillLevel || null },
+    requested: { countries, categories: requestedCats, salary_min_eur: salaryMin, skill_level: skillLevel || null, filters: currentFacets },
     tried,
   };
 }
