@@ -14,9 +14,10 @@ serve(async (req) => {
     return new Response(null, responseHeaders);
   }
 
-  const { priceId, environment } = await req.json();
-  if (!priceId) {
-    return new Response(JSON.stringify({ error: "priceId required" }), {
+  const { priceId, environment } = await req.json().catch(() => ({}));
+  const validPrice = typeof priceId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(priceId);
+  if (!validPrice || (environment !== "sandbox" && environment !== "live")) {
+    return new Response(JSON.stringify({ error: "valid priceId and environment required" }), {
       status: 400,
       ...responseHeaders,
     });

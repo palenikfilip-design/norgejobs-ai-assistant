@@ -8,6 +8,7 @@
 // Batch size adapts (stored in liveness_state): grows when runs finish fast.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isSystemCaller } from "../_shared/auth.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const MIN_BATCH = 200;
@@ -80,15 +81,8 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, { auth: { persistSession: false } });
 
-  // Auth: cron secret or service-role bearer.
-  const cronSecret = req.headers.get("x-cron-secret");
-  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  let authorized = bearer === serviceKey;
-  if (!authorized && cronSecret) {
-    const { data } = await supabase.rpc("verify_ingest_cron_secret", { _provided: cronSecret });
-    authorized = data === true;
-  }
-  if (!authorized) return json({ error: "unauthorized" }, 401);
+  // Auth: scheduler secret or another server function.
+  if (!(await isSystemCaller(req))) return json({ error: "unauthorized" }, 401);
 
   // Single flight.
   const { data: leaseData, error: leaseErr } = await supabase.rpc("liveness_acquire_lease", { _seconds: LEASE_SECONDS });

@@ -616,7 +616,10 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const incoming: ChatMessage[] = Array.isArray(body?.messages) ? body.messages : [];
-    const userName: string | undefined = typeof body?.userName === "string" ? body.userName : undefined;
+    // Only a short plain name may reach the instructions: letters, spaces, . ' -
+    const userName: string | undefined = typeof body?.userName === "string"
+      ? (body.userName.replace(/[^\p{L}\p{M} .'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60) || undefined)
+      : undefined;
     const conversationId: string | null = typeof body?.conversation_id === "string" ? body.conversation_id : null;
     const ratings = Array.isArray(body?.ratings) ? body.ratings as Array<{
       action: "like" | "dislike"; title?: string; company?: string | null; country?: string | null; category?: string | null;

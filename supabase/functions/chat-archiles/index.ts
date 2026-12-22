@@ -207,7 +207,10 @@ Deno.serve(async (req) => {
     // Build OpenAI-style message list
     const chatMessages: any[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...incoming.slice(-20).map((m: any) => ({ role: m.role, content: m.content ?? "" })),
+      ...incoming
+        .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string")
+        .slice(-20)
+        .map((m: any) => ({ role: m.role, content: m.content })),
     ];
 
     // Allow up to 4 tool loops

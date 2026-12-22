@@ -16,12 +16,13 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !key) return reply({ error: "Logo service unavailable" }, 503);
     const db = createClient(url, key);
-    const { data, error } = await db.from("companies").select("logo_url").eq("slug", parsed.data.slug).eq("status", "active").not("approved_at", "is", null).maybeSingle();
+    const { data, error } = await db.from("companies").select("logo_url, user_id").eq("slug", parsed.data.slug).eq("status", "active").not("approved_at", "is", null).maybeSingle();
     if (error) return reply({ error: "Logo service unavailable" }, 503);
     if (!data) return reply({ error: "Company not found" }, 404);
     const path = publicLogoPath(data.logo_url);
-    if (!path) return reply({ signedUrl: null });
-    const signed = await db.storage.from("company-logos").createSignedUrl(path, 3600);
+    // A company may show only a file from its owner's own folder.
+    if (!path || !data.user_id || !path.startsWith(`${data.user_id}/`)) return reply({ signedUrl: null });
+    const signed = await db.storage.from("company-logos").createSignedUrl(path, 900);
     if (signed.error) return reply({ error: "Logo unavailable" }, 404);
     return reply({ signedUrl: signed.data.signedUrl });
   } catch {

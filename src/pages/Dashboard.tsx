@@ -35,6 +35,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserAccess } from "@/hooks/useUserAccess";
 import { useJobInteractions } from "@/hooks/useJobInteractions";
 import { usePreferenceProfile } from "@/hooks/usePreferenceProfile";
+import type { Job as LearnedJob } from "@/data/mockJobs";
+
+// One stable empty list: a new array on every render would restart the hook's loading in a loop.
+const NO_JOBS: LearnedJob[] = [];
+
 import { useSubscription } from "@/hooks/useSubscription";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { computeBehaviorScore } from "@/utils/behaviorLearning";
@@ -81,7 +86,7 @@ const Dashboard = () => {
   const { isActive: isPremium } = useSubscription(supabaseUser?.id ?? null);
   const isAdmin = useIsAdmin(supabaseUser?.id);
   const { track } = useJobInteractions(supabaseUser?.id ?? null);
-  const { interactions, preferences } = usePreferenceProfile(supabaseUser?.id ?? null, []);
+  const { interactions, preferences } = usePreferenceProfile(supabaseUser?.id ?? null, NO_JOBS);
   // Live AI-matched jobs from public APIs (MPSV, NAV) — no DB storage
   const avatarForMatching = useMemo(() => {
     const a = activeAvatars[0];

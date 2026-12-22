@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertPublicUrl } from "../../supabase/functions/_shared/safeFetch";
+import { assertPublicUrl, parseHttpResponse, safeFetch, type Connector } from "../../supabase/functions/_shared/safeFetch";
 
 const publicDns = async () => ["93.184.216.34"];
 
@@ -28,5 +28,64 @@ describe("source detection only reaches public addresses", () => {
   });
   it("rejects a name that does not resolve", async () => {
     await expect(assertPublicUrl("https://nowhere.attacker.org/", async () => [])).rejects.toThrow("host_not_resolved");
+  });
+});
+
+const enc = (t: string) => new TextEncoder().encode(t);
+
+/** A fake server: records where each connection went and replies with canned text. */
+function fakeNetwork(replies: string[]) {
+  const connections: Array<{ address: string; port: number; tlsHost: string | null; request: string }> = [];
+  const connect: Connector = async (address, port, tlsHost) => {
+    const entry = { address, port, tlsHost, request: "" };
+    connections.push(entry);
+    let reply: Uint8Array | null = enc(replies.shift() ?? "HTTP/1.1 200 OK\r\n\r\n");
+    return {
+      write: async (p) => { entry.request += new TextDecoder().decode(p); return p.length; },
+      read: async (p) => { if (!reply) return null; p.set(reply); const n = reply.length; reply = null; return n; },
+      close: () => {},
+    };
+  };
+  return { connections, connect };
+}
+
+describe("the page is loaded from the address that was checked", () => {
+  it("connects to the validated IP even when the name later resolves elsewhere", async () => {
+    let lookups = 0;
+    // First answer is public (passes the check); every later answer is internal.
+    const rebinding = async () => (lookups++ === 0 ? ["93.184.216.34"] : ["127.0.0.1"]);
+    const net = fakeNetwork(["HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<a href='https://jobs.lever.co/acme'>"]);
+    const res = await safeFetch("https://rebind.attacker.org/careers?x=1", {}, { resolve: rebinding, connect: net.connect });
+    expect(await res.text()).toContain("jobs.lever.co/acme");
+    expect(lookups).toBe(1);
+    expect(net.connections).toHaveLength(1);
+    expect(net.connections[0]).toMatchObject({ address: "93.184.216.34", port: 443, tlsHost: "rebind.attacker.org" });
+    expect(net.connections[0].request).toMatch(/^GET \/careers\?x=1 HTTP\/1\.1\r\n/);
+    expect(net.connections[0].request.toLowerCase()).toContain("host: rebind.attacker.org\r\n");
+  });
+  it("re-checks a redirect and refuses one that points inside", async () => {
+    const net = fakeNetwork(["HTTP/1.1 302 Found\r\nLocation: http://169.254.169.254/latest/meta-data/\r\n\r\n"]);
+    await expect(safeFetch("http://example.org/", {}, { resolve: async () => ["93.184.216.34"], connect: net.connect }))
+      .rejects.toThrow("address_not_public");
+    expect(net.connections).toHaveLength(1);
+  });
+  it("refuses a redirect whose name resolves to an internal address", async () => {
+    const answers: Record<string, string[]> = { "example.org": ["93.184.216.34"], "inside.attacker.org": ["10.0.0.7"] };
+    const net = fakeNetwork(["HTTP/1.1 301 Moved\r\nLocation: https://inside.attacker.org/\r\n\r\n"]);
+    await expect(safeFetch("http://example.org/", {}, { resolve: async (h) => answers[h] ?? [], connect: net.connect }))
+      .rejects.toThrow("address_not_public");
+    expect(net.connections.map((c) => c.address)).toEqual(["93.184.216.34"]);
+  });
+  it("stops after too many redirects", async () => {
+    const hop = "HTTP/1.1 302 Found\r\nLocation: /again\r\n\r\n";
+    const net = fakeNetwork([hop, hop, hop, hop, hop]);
+    await expect(safeFetch("http://example.org/", {}, { resolve: async () => ["93.184.216.34"], connect: net.connect }))
+      .rejects.toThrow("too_many_redirects");
+    expect(net.connections).toHaveLength(4);
+  });
+  it("reads a chunked reply", async () => {
+    const res = parseHttpResponse(enc("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n"));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("hello world");
   });
 });

@@ -196,7 +196,9 @@ export function useLiveMatches(avatar: unknown | null) {
       .maybeSingle();
     if (data) {
       setActivePresetId(data.id);
-      setActivePreset(data as Record<string, unknown>);
+      // Keep the same object while the preset is unchanged, so the loaders that
+      // depend on it are not recreated (which would restart the initial load forever).
+      setActivePreset((prev) => (prev && JSON.stringify(prev) === JSON.stringify(data) ? prev : (data as Record<string, unknown>)));
       return data;
     }
     setActivePresetId(null);

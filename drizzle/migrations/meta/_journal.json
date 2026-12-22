@@ -127,6 +127,20 @@
       "when": 1797919246259,
       "tag": "0017_phase1_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797934216307,
+      "tag": "0018_phase1b_premium_validity_and_trigger_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797934566835,
+      "tag": "0019_phase1b_role_lookup_and_saved_jobs",
+      "breakpoints": true
     }
   ]
 }

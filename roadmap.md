@@ -31,3 +31,5 @@
 - [x] Job cards: Kč/hour pay (ČNB + verified minimums), data-backed tags, 5 quick filters (dashboard + Leslie)
 - [ ] Fill missing minimum wages (SE, CH, AT, DK, FI, IT, ES, US, CA, other NO sectors) — waiting on owner
 - [x] Probe SkiJobs.com as a source (report only)
+- [x] Fáze 1B: dokončené testy (Free, zaměstnavatel, admin stránky, zrušené předplatné, plánované úlohy), nová bezpečnostní kontrola, drobné opravy, oprava smyčky požadavků na přehledu
+- [ ] Ochrana katalogu a denních limitů na serveru (návrh předložen) — čeká na schválení majitele; dva nálezy hloubkové kontroly zůstávají otevřené do té doby

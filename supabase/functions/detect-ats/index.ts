@@ -109,9 +109,11 @@ async function detectFromHtml(pageUrl: string): Promise<Detection | null> {
     const res = await safeFetch(pageUrl, {
       headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
     });
-    if (!res.ok) return null;
+    if (!res.ok) { console.log(`[detect-ats] page answered ${res.status}`); return null; }
     html = await res.text();
-  } catch {
+    console.log(`[detect-ats] page loaded: status ${res.status}, ${html.length} chars`);
+  } catch (e) {
+    console.warn(`[detect-ats] page not loaded: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
 

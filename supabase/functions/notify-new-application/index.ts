@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { appOrigin } from "../_shared/appOrigin.ts";
 
 const Body = z.object({ application_id: z.string().uuid() });
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
 
     const key = Deno.env.get("RESEND_API_KEY");
     if (!key) return reply({ sent: false, reason: "email_not_configured" });
-    const origin = req.headers.get("origin") ?? "https://leslie.app";
+    const origin = appOrigin(req);
     const who = esc(a.applicant_name ?? "Uchazeč");
     const title = esc(j?.title ?? "");
     const kind = a.method === "cv" ? "se přihlásil(a) s životopisem" : "ti poslal(a) zprávu";

@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { appOrigin } from "../_shared/appOrigin.ts";
 
 const Body = z.object({
   event: z.enum(["job_approved", "job_rejected", "company_approved", "company_rejected"]),
@@ -36,11 +37,11 @@ Deno.serve(async (req) => {
     let jobTitle = "";
     if (job_id) jobTitle = (await db.from("employer_jobs").select("title").eq("id", job_id).maybeSingle()).data?.title ?? "";
 
-    const origin = req.headers.get("origin") ?? "https://leslie.app";
+    const origin = appOrigin(req);
     const noteHtml = note ? `<p style="background:#fff4e5;padding:12px;border-radius:8px"><b>Poznámka:</b> ${esc(note)}</p>` : "";
     const t = esc(jobTitle), n = esc(c.name);
     const tpl: Record<string, [string, string]> = {
-      job_approved: [`Nabídka „${jobTitle}" je zveřejněná`, `<p>Tvoje nabídka <b>${t}</b> byla schválena a je teď vidět uchazečům.</p>${c.trust_level === "verified" ? "<p>Firma má status <b>Ověřená</b> — úpravy se zveřejní okamžitě.</p>" : ""}<p><a href="${origin}/company/${c.slug}">Zobrazit stránku firmy</a></p>`],
+      job_approved: [`Nabídka „${jobTitle}" je zveřejněná`, `<p>Tvoje nabídka <b>${t}</b> byla schválena a je teď vidět uchazečům.</p>${c.trust_level === "verified" ? "<p>Firma má status <b>Ověřená</b> — úpravy se zveřejní okamžitě.</p>" : ""}<p><a href="${origin}/company/${encodeURIComponent(c.slug)}">Zobrazit stránku firmy</a></p>`],
       job_rejected: [`Nabídka „${jobTitle}" potřebuje úpravu`, `<p>Tvoje nabídka <b>${t}</b> byla vrácena k úpravě.</p>${noteHtml}<p><a href="${origin}/employer/jobs/${job_id}/edit">Upravit nabídku</a></p>`],
       company_approved: [`Profil firmy ${c.name} je schválený`, `<p>Profil firmy <b>${n}</b> byl schválen a je veřejně viditelný.</p><p><a href="${origin}/employer/dashboard">Přejít do přehledu</a></p>`],
       company_rejected: [`Profil firmy ${c.name} potřebuje úpravu`, `<p>Profil firmy <b>${n}</b> byl vrácen k úpravě.</p>${noteHtml}<p><a href="${origin}/employer/company">Upravit profil</a></p>`],
