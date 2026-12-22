@@ -3,6 +3,7 @@
 // Designed to be run from pg_cron on a weekly schedule.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireSystemOrAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,6 +99,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const denied = await requireSystemOrAdmin(req, corsHeaders);
+  if (denied) return denied;
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

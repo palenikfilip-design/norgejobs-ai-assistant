@@ -15,8 +15,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import NotFound from "@/pages/NotFound";
 import { cn } from "@/lib/utils";
+import { currentUserIsAdmin } from "@/lib/roles";
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 
 type AuthState = "loading" | "denied" | "ok";
 
@@ -35,9 +35,9 @@ export function useAdminGate() {
   const [auth, setAuth] = useState<AuthState>("loading");
   useEffect(() => {
     let alive = true;
-    supabase.auth.getUser().then(({ data }) => {
+    currentUserIsAdmin().then((isAdmin) => {
       if (!alive) return;
-      setAuth(data.user?.email === ADMIN_EMAIL ? "ok" : "denied");
+      setAuth(isAdmin ? "ok" : "denied");
     });
     return () => {
       alive = false;

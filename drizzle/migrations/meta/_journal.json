@@ -120,6 +120,13 @@
       "when": 1795990125658,
       "tag": "0016_czk_pay_and_job_quick_facts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797919246259,
+      "tag": "0017_phase1_security_hardening",
+      "breakpoints": true
     }
   ]
 }

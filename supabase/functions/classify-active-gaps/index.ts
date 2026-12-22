@@ -14,6 +14,7 @@ import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { classifyJobSkill } from "../_shared/skillFilter.ts";
 import { estimateCost, hasBudgetRemaining, logAiCall } from "../_shared/aiBudget.ts";
+import { requireSystemOrAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -77,16 +78,13 @@ Description: ${desc}`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const denied = await requireSystemOrAdmin(req, corsHeaders);
+  if (denied) return denied;
   try {
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   let body: { mode?: string; batch_size?: number } = {};
   try { body = await req.json(); } catch { /* noop */ }
   const mode = body.mode ?? "count";
-  // Writes + AI spend are service-role only (prevents anonymous cost abuse).
-  const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (mode !== "count" && bearer !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
-    return json({ error: "forbidden" }, 403);
-  }
 
   if (mode === "count") {
     const { count } = await baseQuery(supabase, "id", { count: "exact", head: true });

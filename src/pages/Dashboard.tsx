@@ -36,6 +36,7 @@ import { useUserAccess } from "@/hooks/useUserAccess";
 import { useJobInteractions } from "@/hooks/useJobInteractions";
 import { usePreferenceProfile } from "@/hooks/usePreferenceProfile";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { computeBehaviorScore } from "@/utils/behaviorLearning";
 import PatternInsightsPanel from "@/components/PatternInsightsPanel";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -78,6 +79,7 @@ const Dashboard = () => {
 
   const { access, canViewJob, remainingViews, recordJobView, useFreedUnlock } = useUserAccess(supabaseUser?.id ?? null);
   const { isActive: isPremium } = useSubscription(supabaseUser?.id ?? null);
+  const isAdmin = useIsAdmin(supabaseUser?.id);
   const { track } = useJobInteractions(supabaseUser?.id ?? null);
   const { interactions, preferences } = usePreferenceProfile(supabaseUser?.id ?? null, []);
   // Live AI-matched jobs from public APIs (MPSV, NAV) — no DB storage
@@ -387,39 +389,8 @@ const Dashboard = () => {
           <div className="flex items-center gap-2 min-w-0">
             <LeslieAvatar className="w-8 h-8 shrink-0" />
             <span className="font-display font-bold text-foreground text-base sm:text-lg truncate">Leslie AI</span>
-            {supabaseUser?.email === "palenik.filip@gmail.com" && (
+            {isAdmin && (
               <div className="hidden md:flex items-center gap-1 ml-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2 text-xs"
-                  onClick={async () => {
-                    const { error } = await supabase.functions.invoke("dev-grant", { body: { action: "premium" } });
-                    if (error) {
-                      toast({ title: "Premium error", description: error.message, variant: "destructive" });
-                    } else {
-                      toast({ title: "Premium aktivováno", description: "Obnov stránku pro projevení změn." });
-                    }
-                  }}
-                >
-                  <Crown className="w-3 h-3 mr-1" />
-                  Premium
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2 text-xs"
-                  onClick={async () => {
-                    const { error } = await supabase.functions.invoke("dev-grant", { body: { action: "admin" } });
-                    if (error) {
-                      toast({ title: "Admin error", description: error.message, variant: "destructive" });
-                    } else {
-                      toast({ title: "Admin role přiřazena" });
-                    }
-                  }}
-                >
-                  Admin
-                </Button>
                 <Button
                   size="sm"
                   variant="default"
@@ -447,7 +418,7 @@ const Dashboard = () => {
             <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10" onClick={() => navigate("/chat")} aria-label={t("header.chat")}>
               <MessageCircle className="w-5 h-5" />
             </Button>
-            {supabaseUser?.email === "palenik.filip@gmail.com" && (
+            {isAdmin && (
               <Button
                 variant="default"
                 size="sm"

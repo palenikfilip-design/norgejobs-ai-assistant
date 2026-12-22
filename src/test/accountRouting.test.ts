@@ -21,4 +21,23 @@ describe("account route separation", () => {
   it("requires login before company setup", () => {
     expect(accountRedirect("/employer/company", false, false)).toBe("/login");
   });
+  it("sends signed-out visitors of administration pages to login", () => {
+    for (const path of ["/admin", "/admin/stats", "/admin/archiles/review", "/admin/employer-jobs"]) {
+      expect(accountRedirect(path, false, false, false)).toBe("/login");
+    }
+  });
+  it("keeps job seekers and employers without the admin role out of administration", () => {
+    for (const path of ["/admin", "/admin/sources", "/admin/portals", "/admin/archiles", "/admin/archiles/chat"]) {
+      expect(accountRedirect(path, true, false, false)).toBe("/dashboard");
+      expect(accountRedirect(path, true, true, false)).toBe("/employer/dashboard");
+    }
+  });
+  it("lets administrators into every administration page", () => {
+    for (const path of ["/admin", "/admin/stats", "/admin/archiles/autonomy", "/admin/employer-jobs"]) {
+      expect(accountRedirect(path, true, false, true)).toBeNull();
+    }
+  });
+  it("treats a missing admin flag as not an administrator", () => {
+    expect(accountRedirect("/admin", true, false)).toBe("/dashboard");
+  });
 });

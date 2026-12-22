@@ -4,6 +4,7 @@ import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
+import { requireAdmin } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,7 +12,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 
 const SYSTEM_PROMPT = `You are Archiles, the librarian AI for Leslie. You help the admin (Filip) manage the job catalog. You have access to:
 - public_jobs (the entire catalog)
@@ -195,13 +195,9 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "LOVABLE_API_KEY missing" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-    const { data: userData } = await userClient.auth.getUser();
-    if (!userData.user || userData.user.email !== ADMIN_EMAIL) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-    const adminId = userData.user.id;
+    const adminUser = await requireAdmin(req, corsHeaders);
+    if (adminUser instanceof Response) return adminUser;
+    const adminId = adminUser.userId;
     const admin = createClient(supabaseUrl, serviceKey);
 
     const body = await req.json().catch(() => ({}));

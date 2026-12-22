@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import NotFound from "./NotFound";
+import { currentUserIsAdmin } from "@/lib/roles";
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 
 interface Portal {
   id: string;
@@ -38,8 +38,7 @@ const PortalsMap = () => {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const ok = user?.email === ADMIN_EMAIL;
+      const ok = await currentUserIsAdmin();
       setAllowed(ok);
       if (!ok) return;
       const { data } = await supabase

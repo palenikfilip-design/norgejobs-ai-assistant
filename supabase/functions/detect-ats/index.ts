@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireAdmin } from "../_shared/auth.ts";
+import { safeFetch, assertPublicUrl, UnsafeUrlError } from "../_shared/safeFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,9 +106,8 @@ function matchAtsUrl(raw: string): Detection | null {
 async function detectFromHtml(pageUrl: string): Promise<Detection | null> {
   let html = "";
   try {
-    const res = await fetch(pageUrl, {
+    const res = await safeFetch(pageUrl, {
       headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
-      redirect: "follow",
     });
     if (!res.ok) return null;
     html = await res.text();
@@ -229,6 +230,9 @@ function deriveCompanyName(input: string | undefined, urlStr: string, cfg: any):
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  const adminUser = await requireAdmin(req, corsHeaders);
+  if (adminUser instanceof Response) return adminUser;
+
   try {
     const body = await req.json().catch(() => ({}));
     const url: string = String(body?.url ?? "").trim();
@@ -237,6 +241,18 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "url is required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Only public http(s) addresses may be inspected.
+    try {
+      await assertPublicUrl(url);
+    } catch (e) {
+      if (e instanceof UnsafeUrlError) {
+        return new Response(JSON.stringify({ error: "url_not_allowed", reason: e.message }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw e;
     }
 
     // Step A — direct URL signature match

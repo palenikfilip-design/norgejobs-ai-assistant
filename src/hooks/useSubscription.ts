@@ -16,6 +16,8 @@ export interface Subscription {
 export function useSubscription(userId: string | null) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
+  // Whether the subscription counts as Premium is decided by the server.
+  const [serverPremium, setServerPremium] = useState(false);
 
   useEffect(() => {
     if (!userId) {
@@ -32,6 +34,8 @@ export function useSubscription(userId: string | null) {
         .eq("user_id", userId)
         .eq("environment", env)
         .maybeSingle();
+      const { data: premium, error: premiumError } = await supabase.rpc("my_premium");
+      setServerPremium(!premiumError && premium === true);
 
       if (data) {
         setSubscription({
@@ -68,7 +72,7 @@ export function useSubscription(userId: string | null) {
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
-  const isActive = subscription?.status === "active" || subscription?.status === "trialing";
+  const isActive = serverPremium;
   const isCanceling = subscription?.cancelAtPeriodEnd === true && isActive;
 
   return { subscription, loading, isActive, isCanceling };

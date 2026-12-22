@@ -4,6 +4,7 @@ import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
+import { requireUserOrSystem } from "../_shared/auth.ts";
 import {
   classifyJobSkill,
   getJobSkillClass,
@@ -243,6 +244,8 @@ const MULTI_COUNTRY_SCORE_PENALTY = 12;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const denied = await requireUserOrSystem(req, corsHeaders);
+  if (denied) return denied;
 
   try {
     const apiKey = Deno.env.get("LOVABLE_API_KEY");

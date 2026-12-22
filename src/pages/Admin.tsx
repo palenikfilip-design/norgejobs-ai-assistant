@@ -5,8 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import NotFound from "./NotFound";
+import { currentUserIsAdmin } from "@/lib/roles";
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 
 interface DauPoint {
   date: string;
@@ -122,10 +122,9 @@ export default function Admin() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.auth.getUser();
+      const isAdmin = await currentUserIsAdmin();
       if (cancelled) return;
-      const email = data.user?.email?.toLowerCase() ?? "";
-      if (email === ADMIN_EMAIL.toLowerCase()) {
+      if (isAdmin) {
         setAuthState("ok");
       } else {
         setAuthState("denied");

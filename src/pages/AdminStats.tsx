@@ -5,8 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import NotFound from "./NotFound";
+import { currentUserIsAdmin } from "@/lib/roles";
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 const CACHE_TTL_MS = 60_000;
 
 type AuthState = "loading" | "denied" | "ok";
@@ -372,10 +372,9 @@ export default function AdminStats() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.auth.getUser();
+      const isAdmin = await currentUserIsAdmin();
       if (cancelled) return;
-      const email = data.user?.email?.toLowerCase() ?? "";
-      setAuthState(email === ADMIN_EMAIL.toLowerCase() ? "ok" : "denied");
+      setAuthState(isAdmin ? "ok" : "denied");
     })();
     return () => { cancelled = true; };
   }, []);

@@ -14,8 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
 import NotFound from "./NotFound";
+import { currentUserIsAdmin } from "@/lib/roles";
 
-const ADMIN_EMAIL = "palenik.filip@gmail.com";
 
 type SourceType =
   | "portal_api" | "ats_greenhouse" | "ats_lever" | "ats_smartrecruiters"
@@ -96,9 +96,7 @@ export default function AdminSources() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.auth.getUser();
-      const email = data.user?.email?.toLowerCase() ?? "";
-      setAuthState(email === ADMIN_EMAIL.toLowerCase() ? "ok" : "denied");
+      setAuthState((await currentUserIsAdmin()) ? "ok" : "denied");
     })();
   }, []);
 
