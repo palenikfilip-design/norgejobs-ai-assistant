@@ -1,10 +1,11 @@
+import { aiLimited } from "../_shared/aiLimitedHandler.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 // Catalog-based job matching: reads from public_jobs (Archiles catalog),
 // pre-filters by preset hard criteria, then AI-scores against avatar + preset.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
-import { requireUserOrSystem } from "../_shared/auth.ts";
+import { requireUserOrSystem, getSignedInUser, isSystemCaller } from "../_shared/auth.ts";
 import {
   classifyJobSkill,
   getJobSkillClass,
@@ -242,7 +243,7 @@ const MULTI_COUNTRY_SCORE_PENALTY = 12;
 // live in ../_shared/skillFilter.ts and are imported above so chat-leslie
 // and match-jobs share the SAME classification.
 
-Deno.serve(async (req) => {
+Deno.serve(aiLimited("match", corsHeaders, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const denied = await requireUserOrSystem(req, corsHeaders);
   if (denied) return denied;
@@ -255,7 +256,22 @@ Deno.serve(async (req) => {
     const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
-    const { avatar, preset } = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => ({}));
+    const { avatar, preset } = body;
+    // Matches are always stored for a verified user: the signed-in caller, or the
+    // user the scheduler names. They are never returned to the caller.
+    const system = await isSystemCaller(req);
+    const signedIn = system ? null : await getSignedInUser(req);
+    const targetUserId: string | null = system
+      ? (typeof body?.user_id === "string" ? body.user_id : null)
+      : signedIn?.userId ?? null;
+    if (!targetUserId) {
+      return new Response(JSON.stringify({ error: "user_required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const unusedHeaders = { ...corsHeaders, "Content-Type": "application/json", "x-ai-unused": "1" };
     if (!avatar || typeof avatar !== "object") {
       return new Response(JSON.stringify({ error: "avatar required" }), {
         status: 400,
@@ -293,12 +309,12 @@ Deno.serve(async (req) => {
     if (!hasAnyConstraint) {
       return new Response(
         JSON.stringify({
-          matches: [],
+          added: 0, count: 0,
           empty_preset: true,
           message: "Doplň prosím alespoň zemi nebo typ práce do svého presetu — bez toho ti Leslie neumí najít relevantní nabídky.",
           debug: { reason: "no_country_no_category", source: "public_jobs" },
         }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
+        { headers: unusedHeaders, status: 200 },
       );
     }
 
@@ -392,18 +408,18 @@ Deno.serve(async (req) => {
     if (toScore.length === 0) {
       return new Response(
         JSON.stringify({
-          matches: [],
+          added: 0, count: 0,
           debug: { candidate_count: 0, scored_count: 0, sparse_fallback_used: sparseFallbackUsed, source: "public_jobs" },
         }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        { headers: unusedHeaders },
       );
     }
 
     const budget = await hasBudgetRemaining(supabase);
     if (!budget.ok) {
       return new Response(
-        JSON.stringify({ matches: [], budget_blocked: true, message: BUDGET_BLOCKED_MESSAGE_CS }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
+        JSON.stringify({ added: 0, count: 0, budget_blocked: true, message: BUDGET_BLOCKED_MESSAGE_CS }),
+        { headers: unusedHeaders, status: 200 },
       );
     }
 
@@ -445,9 +461,57 @@ Deno.serve(async (req) => {
       .filter((m) => m.score >= (skillLevel === "manual" ? 40 : 50))
       .sort((a, b) => b.score - a.score);
 
+    // Store the result on the server; the app reads it back through get_my_matches,
+    // which decides per plan what each card may contain.
+    let presetId: string | null = null;
+    if (typeof preset?.id === "string") {
+      const { data: own } = await supabase.from("user_presets").select("id")
+        .eq("id", preset.id).eq("user_id", targetUserId).maybeSingle();
+      presetId = own?.id ?? null;
+    }
+    const scoredAt = new Date().toISOString();
+    const rows = matches.map((m) => ({
+      user_id: targetUserId,
+      preset_id: presetId,
+      job_title: m.title ?? "",
+      job_location: m.location ?? null,
+      job_country: m.country ?? null,
+      job_salary: m.salary_display ?? null,
+      job_url: m.url,
+      source_portal: m.source_portal ?? null,
+      score: m.score ?? 0,
+      reasons: m.reasons ?? [],
+      is_active: true,
+      category: m.category ?? null,
+      is_seasonal: m.is_seasonal ?? null,
+      score_dimensions: m.dimensions ?? {},
+      warnings: m.warnings ?? [],
+      company_signal: m.company_signal ?? "unknown",
+      scored_at: scoredAt,
+    }));
+    let added = 0;
+    if (rows.length > 0) {
+      const replace = system && body?.replace === true;
+      const { data: existing } = await supabase.from("cached_matches").select("job_url")
+        .eq("user_id", targetUserId).in("job_url", rows.map((r) => r.job_url));
+      const seen = new Set((existing ?? []).map((r: { job_url: string }) => r.job_url));
+      added = rows.filter((r) => !seen.has(r.job_url)).length;
+      if (replace && presetId) {
+        await supabase.from("cached_matches").update({ is_active: false })
+          .eq("user_id", targetUserId).eq("preset_id", presetId);
+      }
+      const { error: saveErr } = await supabase.from("cached_matches")
+        .upsert(rows, { onConflict: "user_id,job_url", ignoreDuplicates: !replace });
+      if (saveErr) {
+        console.error("match-jobs save failed:", saveErr.message);
+        throw new Error("save_failed");
+      }
+    }
+
     return new Response(
       JSON.stringify({
-        matches,
+        added,
+        count: matches.length,
         total_fetched: candidateCount,
         debug: {
           source: "public_jobs",
@@ -474,4 +538,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

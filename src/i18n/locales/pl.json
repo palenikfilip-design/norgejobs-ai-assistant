@@ -38,7 +38,8 @@
     "viewsExhausted": "Wykorzystałeś wszystkie darmowe wyświetlenia",
     "clickJobToView": "Kliknij ofertę, aby użyć wyświetlenia",
     "upgradePremium": "Przejdź na Premium dla nieograniczonego dostępu",
-    "jobSources": "Źródła pracy"
+    "jobSources": "Źródła pracy",
+    "summaryNoCompany": "Dzisiaj masz {{total}} nowych ofert, {{high}} powyżej 80% dopasowania. Najlepszy wybór: {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Dzienne podsumowanie",

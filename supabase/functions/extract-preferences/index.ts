@@ -1,3 +1,4 @@
+import { aiLimited } from "../_shared/aiLimitedHandler.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 // Extracts structured info from a short conversation and routes it into:
 //   - profiles (AVATAR — stable identity: languages, profession, etc.)
@@ -160,7 +161,7 @@ ${convo}`;
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(aiLimited("preferences", corsHeaders, async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -365,7 +366,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));
 
 function mapSeasonal(raw: string): string {
   const s = raw.toLowerCase();

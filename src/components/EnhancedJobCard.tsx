@@ -26,7 +26,7 @@ import { Link } from "react-router-dom";
 import { employerSlugFromUrl } from "@/lib/employerJobs";
 import { useEmployerCompany } from "@/hooks/useEmployerCompany";
 import { TRUST_LABELS } from "@/lib/companies";
-import { formatViews, useJobViewCount, registerJobView } from "@/utils/jobViews";
+import { formatViews, registerJobView } from "@/utils/jobViews";
 import { useTranslation } from "react-i18next";
 import { usePayReference } from "@/hooks/usePayReference";
 import { buildPayLine } from "@/lib/jobPay";
@@ -75,6 +75,8 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
     sourcePortal?: string;
     catalog?: CatalogFacts | null;
     category?: string | null;
+    catalogJobId?: string | null;
+    viewCount?: number;
   };
   const catalog = jobExtras.catalog ?? null;
   const { i18n } = useTranslation();
@@ -137,8 +139,8 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
       ? rawUrl
       : null;
 
-  // Real view counter — read from public_jobs.view_count, deduped 1/user/day via RPC.
-  const { count: viewCount, setCount: setViewCount } = useJobViewCount(validUrl);
+  // Real view counter — the count arrives with the card; a click is deduped 1/user/day via RPC.
+  const [viewCount, setViewCount] = useState(jobExtras.viewCount ?? 0);
 
   const handleViewFullJob = async () => {
     if (!validUrl) return;
@@ -418,7 +420,7 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
               <FileText className="w-3 h-3 mr-1" />✉️ Připravit žádost
             </Button>
             <JobActionBar job={job} />
-            {rawUrl && <ReportJobButton jobUrl={rawUrl} />}
+            {jobExtras.catalogJobId && <ReportJobButton jobId={jobExtras.catalogJobId} />}
 
           </div>
         </div>

@@ -71,51 +71,17 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${SERVICE_ROLE}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ avatar: p.avatar_json, preset: presetRow, language: "cs" }),
+        body: JSON.stringify({ user_id: p.user_id, avatar: p.avatar_json, preset: presetRow, language: "cs", replace: true }),
       });
       if (!r.ok) {
         console.error(`match-jobs failed for ${p.user_id}:`, r.status);
         continue;
       }
+      // match-jobs stores the matches itself; only the count comes back.
       const data = await r.json();
-      const matches = Array.isArray(data?.matches) ? data.matches : [];
-      if (matches.length === 0) {
+      const rows = { length: Number(data?.count ?? 0) };
+      if (rows.length === 0) {
         usersScored++;
-        continue;
-      }
-
-      // Deactivate previous matches for this preset only
-      await supabase
-        .from("cached_matches")
-        .update({ is_active: false })
-        .eq("user_id", p.user_id)
-        .eq("preset_id", presetId);
-
-      const rows = matches.map((m: any) => ({
-        user_id: p.user_id,
-        preset_id: presetId,
-        job_title: m.title ?? "",
-        job_location: m.location ?? null,
-        job_country: m.country ?? null,
-        job_salary: m.salary_display ?? null,
-        job_url: m.url,
-        source_portal: m.source_portal ?? null,
-        score: m.score ?? 0,
-        reasons: m.reasons ?? [],
-        is_active: true,
-        category: m.category ?? null,
-        is_seasonal: m.is_seasonal ?? null,
-        score_dimensions: m.dimensions ?? {},
-        warnings: m.warnings ?? [],
-        company_signal: m.company_signal ?? "unknown",
-        scored_at: new Date().toISOString(),
-      }));
-
-      const { error: insErr } = await supabase
-        .from("cached_matches")
-        .upsert(rows, { onConflict: "user_id,job_url" });
-      if (insErr) {
-        console.error(`insert failed for ${p.user_id}:`, insErr.message);
         continue;
       }
       if (p.needs_rescore) {

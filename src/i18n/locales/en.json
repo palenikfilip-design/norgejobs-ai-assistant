@@ -38,7 +38,18 @@
     "viewsExhausted": "You've used all free views for today",
     "clickJobToView": "Click on a job to use a view",
     "upgradePremium": "Upgrade to Premium for unlimited access",
-    "jobSources": "Job Sources"
+    "jobSources": "Job Sources",
+    "summaryNoCompany": "Today you have {{total}} new job(s), {{high}} above 80% match. Your best fit is {{title}} ({{score}}%).",
+    "unlock": "Unlock job",
+    "unlockLeft": "{{count}} left",
+    "unlocking": "Unlocking…",
+    "lockedHint": "Employer, description and link appear after unlocking.",
+    "unlockLimitTitle": "Today's unlocks are used up",
+    "unlockLimitText": "You get more tomorrow. Premium unlocks without limits.",
+    "unlockRateTitle": "Many jobs were opened today",
+    "unlockRateText": "More jobs can be opened tomorrow.",
+    "unlockFailed": "The job could not be unlocked",
+    "unavailable": "This job is no longer in the catalogue"
   },
   "insights": {
     "title": "Daily Highlights",

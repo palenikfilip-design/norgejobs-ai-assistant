@@ -98,6 +98,56 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_user_usage: {
+        Row: {
+          inflight_until: string | null
+          kind: string
+          updated_at: string
+          usage_date: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          inflight_until?: string | null
+          kind: string
+          updated_at?: string
+          usage_date?: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          inflight_until?: string | null
+          kind?: string
+          updated_at?: string
+          usage_date?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_limits: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
+      }
       archiles_autonomy: {
         Row: {
           auto_delete_dead: boolean
@@ -1170,6 +1220,36 @@ export type Database = {
         }
         Relationships: []
       }
+      job_unlocks: {
+        Row: {
+          created_at: string
+          job_id: string
+          unlock_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          job_id: string
+          unlock_date?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          unlock_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_unlocks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "public_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_views: {
         Row: {
           created_at: string
@@ -1236,6 +1316,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      leslie_chat_metadata_backup_1c: {
+        Row: {
+          backed_up_at: string
+          id: string
+          metadata: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          backed_up_at?: string
+          id: string
+          metadata: NonNullable<Json>
+        }
+        Update: {
+          backed_up_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+        }
+        Relationships: []
       }
       leslie_conversations: {
         Row: {
@@ -1580,8 +1679,9 @@ export type Database = {
           updated_at: string
           url: string
           view_count: number
+          job_preview: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "job_preview"
         Insert: {
           accommodation?: string | null
           additional_locations?: NonNullable<Json>
@@ -2236,6 +2336,12 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      ai_user_begin: { Args: { _kind: string; _user: string }; Returns: Json }
+      ai_user_end: {
+        Args: { _kind: string; _refund: boolean; _user: string }
+        Returns: undefined
+      }
+      app_today: { Args: Record<PropertyKey, never>; Returns: string }
       backfill_job_quick_facts: { Args: { _limit: number }; Returns: number }
       cleanup_old_job_applications: {
         Args: Record<PropertyKey, never>
@@ -2268,7 +2374,12 @@ export type Database = {
         Args: { p_job_id: string }
         Returns: string
       }
+      get_job_cards: { Args: { p_ids: string[] }; Returns: Json }
       get_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_matches: {
+        Args: { p_limit?: number; p_offset?: number; p_preset_id?: string }
+        Returns: Json
+      }
       get_public_jobs_count: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2287,6 +2398,33 @@ export type Database = {
       is_privileged_writer: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      job_cards_for: {
+        Args: { _ids: string[]; _uid: string }
+        Returns: {
+          card: Json
+          job_id: string
+        }[]
+      }
+      job_detail: {
+        Args: {
+          _full: boolean
+          j: Omit<
+            Database["public"]["Tables"]["public_jobs"]["Row"],
+            Database["public"]["Tables"]["public_jobs"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      job_full_access: { Args: { _uid: string }; Returns: boolean }
+      job_preview: {
+        Args: {
+          j: Omit<
+            Database["public"]["Tables"]["public_jobs"]["Row"],
+            Database["public"]["Tables"]["public_jobs"]["ComputedFields"]
+          >
+        }
+        Returns: Json
       }
       job_quick_facts: {
         Args: {
@@ -2319,6 +2457,11 @@ export type Database = {
         }
         Returns: string
       }
+      unlock_employer_job: {
+        Args: { p_employer_job_id: string }
+        Returns: Json
+      }
+      unlock_job: { Args: { p_job_id: string }; Returns: Json }
       use_free_unlock: { Args: Record<PropertyKey, never>; Returns: Json }
       user_is_premium: { Args: { _user_id: string }; Returns: boolean }
       verify_ingest_cron_secret: {

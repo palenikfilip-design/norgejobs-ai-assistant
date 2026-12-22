@@ -38,7 +38,18 @@
     "viewsExhausted": "Vyčerpali jste všechna bezplatná zobrazení pro dnešek",
     "clickJobToView": "Klikněte na nabídku pro použití zobrazení",
     "upgradePremium": "Přejděte na Premium pro neomezený přístup",
-    "jobSources": "Zdroje práce"
+    "jobSources": "Zdroje práce",
+    "summaryNoCompany": "Dnes máte {{total}} nových nabídek, {{high}} nad 80% shodu. Nejlepší volbou je {{title}} ({{score}}%).",
+    "unlock": "Odemknout nabídku",
+    "unlockLeft": "zbývá {{count}}",
+    "unlocking": "Odemykám…",
+    "lockedHint": "Zaměstnavatel, popis a odkaz se zobrazí po odemčení.",
+    "unlockLimitTitle": "Dnešní odemčení jsou vyčerpaná",
+    "unlockLimitText": "Zítra máš další. S Premium odemykáš bez omezení.",
+    "unlockRateTitle": "Dnes už bylo otevřeno hodně nabídek",
+    "unlockRateText": "Další nabídky půjdou otevřít zítra.",
+    "unlockFailed": "Nabídku se nepodařilo odemknout",
+    "unavailable": "Nabídka už není v katalogu"
   },
   "insights": {
     "title": "Denní přehled",

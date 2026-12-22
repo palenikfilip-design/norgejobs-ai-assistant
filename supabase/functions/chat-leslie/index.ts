@@ -1,3 +1,4 @@
+import { aiLimited } from "../_shared/aiLimitedHandler.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 // Leslie — preset-building catalog search assistant.
 // Strict rules: never recommend external sites, converge to a preset+jobs fast.
@@ -76,6 +77,7 @@ ABSOLUTNÍ PRAVIDLA (neporušuj nikdy):
 - NIKDY nedoporučuj externí weby (Finn.no, LinkedIn, Indeed, EURES, Manpower, Adecco, NAV, žádné jiné portály ani vyhledávače). Ty JSI jejich vyhledávač.
 - NIKDY nedávej víc než 2 obecné rady. Po max. 1–2 zprávách MUSÍŠ vytvořit preset a hledat v našem katalogu.
 - Hledáš VÝHRADNĚ v našem katalogu pomocí nástroje search_catalog. Nikdy nevymýšlej nabídky z hlavy.
+- ZAMČENÉ NABÍDKY: U nabídky s locked=true neznáš zaměstnavatele, odkaz ani popis. NIKDY je neodhaduj, nedomýšlej ani nepiš, kde nabídku najít jinde. Řekni jen, že detaily uvidí po odemčení karty.
 - Odpovídej KRÁTCE a akčně. Jednáš, nepřednášíš.
 - KRITICKÉ: Když uživatel řekl REGION (např. "Skandinávie") nebo TYP PRÁCE (např. "manuální"), NIKDY mu neukazuj nabídky, které ten region OPOUŠTĚJÍ A SOUČASNĚ porušují typ. Nabídka, která nesedí ani lokací ani typem, je horší než žádná.
 - Pokud search_catalog vrátí prázdno i po relax fallback, řekni upřímně: "Zatím pro tebe v {region} nemám nic v {kategorie}. Přidávám nabídky denně — chceš upozornit?" — NIKDY místo toho nevracej náhodné US/MX/finance nabídky.
@@ -603,7 +605,30 @@ async function runSaveAlert(userId: string, args: Record<string, unknown>) {
   return { ok: true, preset_id: row.id, preset_name: row.name, message: "Alert uložen. Dám vědět, jakmile přibyde něco vhodného." };
 }
 
-Deno.serve(async (req) => {
+/**
+ * Applies the user's plan to search results before anything leaves the server:
+ * the model and the app get the employer, link and summary only for offers the
+ * user may see in full (Premium, or already unlocked today). Fails closed.
+ */
+async function gateJobs(svc: any, userId: string, found: any[]): Promise<{ cards: any[]; forModel: any[] }> {
+  const ids = found.map((j) => j?.id).filter((id) => typeof id === "string");
+  if (ids.length === 0) return { cards: [], forModel: [] };
+  const { data, error } = await svc.rpc("job_cards_for", { _uid: userId, _ids: ids });
+  if (error) { console.error("job_cards_for failed:", error.message); return { cards: [], forModel: [] }; }
+  const byId = new Map<string, any>((data ?? []).map((r: any) => [r.job_id, r.card]));
+  const cards: any[] = [];
+  const forModel: any[] = [];
+  for (const j of found) {
+    const card = byId.get(j.id);
+    if (!card) continue;
+    cards.push(card);
+    const { url: _u, company_id: _c, benefits: _b, view_count: _v, source_portal: _s, ...visible } = card;
+    forModel.push({ ...visible, locked: card.unlocked !== true });
+  }
+  return { cards, forModel };
+}
+
+Deno.serve(aiLimited("chat", corsHeaders, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -713,8 +738,12 @@ Deno.serve(async (req) => {
           let result: unknown;
           if (tc.function?.name === "search_catalog") {
             const r = await runSearch(parsed, user.id);
+            if (Array.isArray(r.jobs)) {
+              const gated = await gateJobs(svc, user.id, r.jobs);
+              r.jobs = gated.forModel;
+              collectedJobs.push(...gated.cards);
+            }
             result = r;
-            if (Array.isArray(r.jobs)) collectedJobs.push(...r.jobs);
           } else if (tc.function?.name === "create_preset") {
             const r = await runCreatePreset(user.id, parsed, convId);
             if (r.preset_id) { presetId = r.preset_id; presetName = r.preset_name ?? null; }
@@ -733,7 +762,7 @@ Deno.serve(async (req) => {
       // Dedupe jobs by id, keep first 5
       const seen = new Set<string>();
       const jobs = collectedJobs.filter((j) => {
-        const id = (j as { id?: string })?.id;
+        const id = (j as { job_id?: string })?.job_id;
         if (!id || seen.has(id)) return false;
         seen.add(id);
         return true;
@@ -745,7 +774,8 @@ Deno.serve(async (req) => {
         message_role: "assistant",
         message_content: reply,
         preset_id: presetId,
-        metadata: { jobs, preset_name: presetName },
+        // Only catalogue ids are stored; the app loads each card again by the user's plan.
+        metadata: { jobs: jobs.map((j) => ({ job_id: (j as { job_id: string }).job_id })), preset_name: presetName },
       });
 
       return new Response(JSON.stringify({ reply, jobs, preset_id: presetId, preset_name: presetName, conversation_id: convId }), {
@@ -761,4 +791,4 @@ Deno.serve(async (req) => {
     console.error("chat-leslie error:", msg);
     return new Response(JSON.stringify({ error: msg }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
-});
+}));

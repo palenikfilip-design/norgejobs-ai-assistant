@@ -38,7 +38,8 @@
     "viewsExhausted": "Vyčerpali ste všetky bezplatné zobrazenia",
     "clickJobToView": "Kliknite na ponuku pre použitie zobrazenia",
     "upgradePremium": "Prejdite na Premium pre neobmedzený prístup",
-    "jobSources": "Zdroje práce"
+    "jobSources": "Zdroje práce",
+    "summaryNoCompany": "Dnes máte {{total}} nových ponúk, {{high}} nad 80% zhodu. Najlepšou voľbou je {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Denný prehľad",

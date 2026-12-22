@@ -141,6 +141,20 @@
       "when": 1797934566835,
       "tag": "0019_phase1b_role_lookup_and_saved_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797964451161,
+      "tag": "0020_phase1c_catalog_lock_and_ai_user_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797964874845,
+      "tag": "0021_phase1c_tighten_grants_and_catalog_policy_speed",
+      "breakpoints": true
     }
   ]
 }

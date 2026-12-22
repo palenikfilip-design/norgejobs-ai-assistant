@@ -2,36 +2,16 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Job } from "@/data/mockJobs";
 import i18n from "@/i18n";
+import { toUserAccess, type UserAccess } from "@/hooks/useUserAccess";
 
 /**
  * Architecture note: matches are scoped by (user_id, preset_id).
  * - AVATAR  = stable identity (profiles row)
  * - PRESET  = current search intent (user_presets row, one active at a time)
- * Dashboard reads cached_matches for the *active* preset only.
+ * The server stores matches and returns each card by the user's plan: a locked
+ * card carries no employer, link, description or contact — those arrive only
+ * after the server confirms an unlock.
  */
-
-export interface LiveMatch {
-  source_portal: string;
-  external_id: string;
-  title: string;
-  company: string | null;
-  location: string | null;
-  country: string | null;
-  salary_min: number | null;
-  salary_max: number | null;
-  currency: string | null;
-  url: string;
-  job_type: string | null;
-  score: number;
-  reasons?: string[];
-  category?: string | null;
-  is_seasonal?: boolean | null;
-  dimensions?: Record<string, number> | null;
-  warnings?: string[] | null;
-  company_signal?: string | null;
-  /** Catalog facts joined from public_jobs (pay line + tags). */
-  catalog?: CatalogFacts | null;
-}
 
 export interface CatalogFacts {
   salary: string | null;
@@ -49,36 +29,79 @@ export interface CatalogFacts {
   season_years: string | null;
 }
 
-const CATALOG_COLS = "url,salary,salary_min,salary_max,currency,country,company,display_category,accommodation,beginner_friendly,english_ok,starts_immediately,season_kind,season_years";
-
-async function loadCatalogFacts(urls: string[]): Promise<Map<string, CatalogFacts>> {
-  const out = new Map<string, CatalogFacts>();
-  const unique = Array.from(new Set(urls.filter(Boolean)));
-  for (let i = 0; i < unique.length; i += 25) {
-    const { data, error } = await supabase.from("public_jobs").select(CATALOG_COLS).in("url", unique.slice(i, i + 25));
-    if (error) { console.error("catalog facts load failed:", error); continue; }
-    for (const r of (data ?? []) as Array<CatalogFacts & { url: string }>) out.set(r.url, r);
-  }
-  return out;
+export interface LiveMatch {
+  match_id: string;
+  /** Catalogue id; null when the offer is no longer in the catalogue. */
+  job_id: string | null;
+  unlocked: boolean;
+  source_portal: string;
+  title: string;
+  company: string | null;
+  location: string | null;
+  region: string | null;
+  country: string | null;
+  url: string | null;
+  job_type: string | null;
+  score: number;
+  reasons: string[];
+  category: string | null;
+  is_seasonal: boolean | null;
+  dimensions: Record<string, number> | null;
+  warnings: string[];
+  company_signal: string | null;
+  view_count: number;
+  created_at: string | null;
+  catalog: CatalogFacts | null;
 }
 
-function formatSalary(
-  min: number | null,
-  max: number | null,
-  currency: string | null,
-): string {
-  if (!min && !max) return "Salary not specified";
-  const sym =
-    currency === "EUR"
-      ? "€"
-      : currency === "CZK"
-        ? "Kč "
-        : currency === "NOK"
-          ? "kr "
-          : (currency ?? "") + " ";
-  if (min && max)
-    return `${sym}${min.toLocaleString()} – ${sym}${max.toLocaleString()}`;
-  return `${sym}${(min ?? max ?? 0).toLocaleString()}`;
+export type UnlockStatus = "ok" | "limit_reached" | "rate_limited" | "not_found" | "error";
+
+type Raw = Record<string, unknown>;
+const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** Maps one server card. Nothing is filled in for a locked card beyond what the server sent. */
+export function matchFromServer(raw: unknown): LiveMatch {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Raw;
+  const unlocked = r.unlocked === true;
+  const hasCatalog = !!str(r.job_id);
+  return {
+    match_id: str(r.match_id) ?? "",
+    job_id: str(r.job_id),
+    unlocked,
+    source_portal: unlocked ? str(r.source_portal) ?? "unknown" : "unknown",
+    title: str(r.title) ?? "",
+    company: unlocked ? str(r.company) : null,
+    location: unlocked ? str(r.location) : null,
+    region: str(r.region),
+    country: str(r.country),
+    url: unlocked ? str(r.url) : null,
+    job_type: str(r.job_type),
+    score: num(r.score) ?? 0,
+    reasons: Array.isArray(r.reasons) ? (r.reasons as string[]) : [],
+    category: str(r.category),
+    is_seasonal: typeof r.is_seasonal === "boolean" ? r.is_seasonal : null,
+    dimensions: r.dimensions && typeof r.dimensions === "object" ? (r.dimensions as Record<string, number>) : null,
+    warnings: Array.isArray(r.warnings) ? (r.warnings as string[]) : [],
+    company_signal: str(r.company_signal),
+    view_count: num(r.view_count) ?? 0,
+    created_at: str(r.created_at),
+    catalog: hasCatalog ? {
+      salary: str(r.salary),
+      salary_min: num(r.salary_min),
+      salary_max: num(r.salary_max),
+      currency: str(r.currency),
+      country: str(r.country),
+      company: unlocked ? str(r.company) : null,
+      display_category: str(r.display_category),
+      accommodation: str(r.accommodation),
+      beginner_friendly: r.beginner_friendly === true,
+      english_ok: r.english_ok === true,
+      starts_immediately: r.starts_immediately === true,
+      season_kind: r.season_kind === "winter" || r.season_kind === "summer" ? r.season_kind : null,
+      season_years: str(r.season_years),
+    } : null,
+  };
 }
 
 const PORTAL_TO_SOURCE_ID: Record<string, string> = {
@@ -86,15 +109,32 @@ const PORTAL_TO_SOURCE_ID: Record<string, string> = {
   "nav.no": "nav",
 };
 
-export function liveMatchToJob(m: LiveMatch): Job & { matchScore?: number } {
+export type LiveJob = Job & {
+  matchScore?: number;
+  matchReasons?: string[];
+  category?: string | null;
+  isSeasonal?: boolean | null;
+  scoreDimensions?: Record<string, number> | null;
+  warnings?: string[];
+  companySignal?: string | null;
+  catalog?: CatalogFacts | null;
+  /** True while the server has not released the employer, link and details. */
+  locked: boolean;
+  catalogJobId: string | null;
+  viewCount: number;
+};
+
+export function liveMatchToJob(m: LiveMatch): LiveJob {
+  const open = m.unlocked && !!m.url;
   return {
-    id: `live_${m.source_portal}_${m.external_id}`,
+    // Unlocked cards keep the long-standing id so saved jobs and preferences still match.
+    id: open ? `live_${m.source_portal}_${m.url}` : `locked_${m.job_id ?? m.match_id}`,
     title: m.title,
     country: m.country || "Unknown",
-    city: m.location || "—",
-    salary: formatSalary(m.salary_min, m.salary_max, m.currency),
+    city: (open ? m.location : m.region) || "—",
+    salary: m.catalog?.salary || "Salary not specified",
     type: m.job_type || "Full-time",
-    description: "View original posting for full details.",
+    description: open ? "View original posting for full details." : "",
     skills: [],
     requiredSkills: [],
     requiredLanguages: [],
@@ -103,74 +143,28 @@ export function liveMatchToJob(m: LiveMatch): Job & { matchScore?: number } {
     applicants: undefined,
     positions: 1,
     avgDaysToFill: undefined,
-    sourceId: PORTAL_TO_SOURCE_ID[m.source_portal] ?? m.source_portal,
-    sourceUrl: m.url,
+    sourceId: open ? PORTAL_TO_SOURCE_ID[m.source_portal] ?? m.source_portal : "",
+    sourceUrl: open ? m.url ?? undefined : undefined,
     matchScore: m.score,
-    matchReasons: Array.isArray(m.reasons) ? m.reasons : [],
-    category: m.category ?? null,
-    isSeasonal: m.is_seasonal ?? null,
-    scoreDimensions: m.dimensions ?? null,
-    warnings: Array.isArray(m.warnings) ? m.warnings : [],
-    companySignal: m.company_signal ?? null,
-    company: m.company || m.catalog?.company || "Unknown employer",
-    catalog: m.catalog ?? null,
-  } as Job & {
-    matchScore?: number;
-    matchReasons?: string[];
-    category?: string | null;
-    isSeasonal?: boolean | null;
-    scoreDimensions?: Record<string, number> | null;
-    warnings?: string[];
-    companySignal?: string | null;
-    catalog?: CatalogFacts | null;
-  };
-}
-
-interface CachedRow {
-  job_title: string;
-  job_location: string | null;
-  job_country: string | null;
-  job_salary: string | null;
-  job_url: string;
-  source_portal: string | null;
-  score: number;
-  reasons: unknown;
-  created_at: string;
-  category: string | null;
-  is_seasonal: boolean | null;
-  score_dimensions: unknown;
-  warnings: unknown;
-  company_signal: string | null;
-}
-
-function cachedRowToMatch(r: CachedRow): LiveMatch {
-  return {
-    source_portal: r.source_portal ?? "unknown",
-    external_id: r.job_url,
-    title: r.job_title,
-    company: null,
-    location: r.job_location,
-    country: r.job_country,
-    salary_min: null,
-    salary_max: null,
-    currency: null,
-    url: r.job_url,
-    job_type: null,
-    score: r.score,
-    reasons: Array.isArray(r.reasons) ? (r.reasons as string[]) : [],
-    category: r.category,
-    is_seasonal: r.is_seasonal,
-    dimensions: r.score_dimensions && typeof r.score_dimensions === "object" ? (r.score_dimensions as Record<string, number>) : null,
-    warnings: Array.isArray(r.warnings) ? (r.warnings as string[]) : [],
-    company_signal: r.company_signal,
-  };
+    matchReasons: m.reasons,
+    category: m.category,
+    isSeasonal: m.is_seasonal,
+    scoreDimensions: m.dimensions,
+    warnings: m.warnings,
+    companySignal: open ? m.company_signal : null,
+    company: open ? m.company || "Unknown employer" : "",
+    catalog: m.catalog,
+    locked: !open,
+    catalogJobId: m.job_id,
+    viewCount: m.view_count,
+  } as LiveJob;
 }
 
 /**
  * Cache-first match loading.
- * - On mount: read `cached_matches` for the user; show immediately if any.
- * - If cache empty: trigger `match-jobs`, persist new rows, then show.
- * - `refresh()` always re-runs `match-jobs` and inserts only new URLs.
+ * - On mount: read the stored matches through the server; show immediately if any.
+ * - If none: trigger `match-jobs` (which stores them on the server), then read again.
+ * - `refresh()` always re-runs `match-jobs`.
  */
 export function useLiveMatches(avatar: unknown | null) {
   const [matches, setMatches] = useState<LiveMatch[]>([]);
@@ -206,112 +200,36 @@ export function useLiveMatches(avatar: unknown | null) {
     return null;
   }, []);
 
-  const refreshHiddenStats = useCallback(async () => {
-    const { data: u } = await supabase.auth.getUser();
-    const uid = u.user?.id;
-    if (!uid) return;
-    let totalQ = supabase
-      .from("cached_matches")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", uid);
-    let activeQ = supabase
-      .from("cached_matches")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", uid)
-      .eq("is_active", true);
-    if (activePresetId) {
-      totalQ = totalQ.eq("preset_id", activePresetId);
-      activeQ = activeQ.eq("preset_id", activePresetId);
-    }
-    const [{ count: total }, { count: active }] = await Promise.all([totalQ, activeQ]);
-    const totalN = total ?? 0;
-    const activeN = active ?? 0;
-    setActiveCount(activeN);
-    setHiddenCount(Math.max(0, totalN - activeN));
-  }, [activePresetId]);
-
   const loadFromCache = useCallback(async (): Promise<LiveMatch[]> => {
-    const { data: u } = await supabase.auth.getUser();
-    const uid = u.user?.id;
-    if (!uid) return [];
-    let q = supabase
-      .from("cached_matches")
-      .select("job_title, job_location, job_country, job_salary, job_url, source_portal, score, reasons, created_at, category, is_seasonal, score_dimensions, warnings, company_signal")
-      .eq("user_id", uid)
-      .eq("is_active", true);
-    if (activePresetId) q = q.eq("preset_id", activePresetId);
-    const { data, error } = await q.order("score", { ascending: false }).limit(50);
+    const { data, error } = await supabase.rpc("get_my_matches", {
+      p_preset_id: activePresetId ?? undefined,
+      p_limit: 50,
+      p_offset: 0,
+    });
     if (error) {
-      console.error("cached_matches load failed:", error);
+      console.error("matches load failed:", error);
       return [];
     }
-    const rows = (data ?? []) as CachedRow[];
-    if (rows.length > 0) {
-      const newest = rows.reduce(
-        (acc, r) => (new Date(r.created_at) > acc ? new Date(r.created_at) : acc),
-        new Date(rows[0].created_at),
-      );
-      setLastUpdated(newest);
-    }
-    void refreshHiddenStats();
-    const facts = await loadCatalogFacts(rows.map((r) => r.job_url));
-    return rows.map((r) => ({ ...cachedRowToMatch(r), catalog: facts.get(r.job_url) ?? null }));
-  }, [refreshHiddenStats, activePresetId]);
+    const payload = (data ?? {}) as { matches?: unknown[]; total?: number; active?: number };
+    const rows = (payload.matches ?? []).map(matchFromServer);
+    const total = payload.total ?? 0;
+    const active = payload.active ?? 0;
+    setActiveCount(active);
+    setHiddenCount(Math.max(0, total - active));
+    const times = rows.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0)).filter((t) => t > 0);
+    if (times.length > 0) setLastUpdated(new Date(Math.max(...times)));
+    return rows;
+  }, [activePresetId]);
 
-  const fetchFromApiAndCache = useCallback(async (): Promise<{ matches: LiveMatch[]; added: number }> => {
-    if (!avatar) return { matches: [], added: 0 };
+  const fetchFromApiAndCache = useCallback(async (): Promise<{ added: number }> => {
+    if (!avatar) return { added: 0 };
     const language = i18n.resolvedLanguage || i18n.language || "cs";
     const { data, error } = await supabase.functions.invoke("match-jobs", {
       body: { avatar, preset: activePreset, language },
     });
     if (error) throw error;
-    const fresh = ((data?.matches as LiveMatch[]) ?? []).filter((m) => m && m.url);
-
-    const { data: u } = await supabase.auth.getUser();
-    const uid = u.user?.id;
-    let added = 0;
-    if (uid && fresh.length > 0) {
-      // Find existing URLs for this user to skip duplicates
-      const urls = fresh.map((m) => m.url);
-      const { data: existing } = await supabase
-        .from("cached_matches")
-        .select("job_url")
-        .eq("user_id", uid)
-        .in("job_url", urls);
-      const seen = new Set((existing ?? []).map((r: { job_url: string }) => r.job_url));
-      const toInsert = fresh
-        .filter((m) => !seen.has(m.url))
-        .map((m) => ({
-          user_id: uid,
-          preset_id: activePresetId,
-          job_title: m.title ?? "",
-          job_location: m.location,
-          job_country: m.country,
-          job_salary: formatSalary(m.salary_min, m.salary_max, m.currency),
-          job_url: m.url,
-          source_portal: m.source_portal,
-          score: m.score ?? 0,
-          reasons: m.reasons ?? [],
-          is_active: true,
-          category: m.category ?? null,
-          is_seasonal: m.is_seasonal ?? null,
-          score_dimensions: m.dimensions ?? {},
-          warnings: m.warnings ?? [],
-          company_signal: m.company_signal ?? "unknown",
-        }));
-      if (toInsert.length > 0) {
-        const { error: insErr } = await supabase
-          .from("cached_matches")
-          .insert(toInsert);
-        if (insErr) {
-          console.error("cached_matches insert failed:", insErr);
-        } else {
-          added = toInsert.length;
-        }
-      }
-    }
-    return { matches: fresh, added };
-  }, [avatar, activePreset, activePresetId]);
+    return { added: Number((data as { added?: number } | null)?.added ?? 0) };
+  }, [avatar, activePreset]);
 
   const refresh = useCallback(async () => {
     if (!avatar) return;
@@ -331,6 +249,26 @@ export function useLiveMatches(avatar: unknown | null) {
       setLoading(false);
     }
   }, [avatar, fetchFromApiAndCache, loadFromCache, loadActivePreset]);
+
+  /** Asks the server to unlock one offer; the card gets its details only from the answer. */
+  const unlock = useCallback(async (jobId: string): Promise<{ status: UnlockStatus; access: UserAccess | null }> => {
+    const { data, error } = await supabase.rpc("unlock_job", { p_job_id: jobId });
+    if (error) return { status: "error", access: null };
+    const res = (data ?? {}) as { status?: UnlockStatus; job?: Raw; access?: unknown };
+    const access = res.access ? toUserAccess(res.access) : null;
+    if (res.status === "ok" && res.job) {
+      const job = res.job;
+      setMatches((prev) => prev.map((m) => {
+        if (m.job_id !== jobId) return m;
+        return matchFromServer({
+          ...job, match_id: m.match_id, score: m.score, reasons: m.reasons, dimensions: m.dimensions,
+          warnings: m.warnings, company_signal: m.company_signal, created_at: m.created_at,
+          category: m.category, is_seasonal: m.is_seasonal,
+        });
+      }));
+    }
+    return { status: res.status ?? "error", access };
+  }, []);
 
   // Initial load: cache-first, fallback to API+cache when empty.
   useEffect(() => {
@@ -395,6 +333,7 @@ export function useLiveMatches(avatar: unknown | null) {
     loading,
     error,
     refresh,
+    unlock,
     lastUpdated,
     newlyAdded,
     hiddenCount,
@@ -402,26 +341,4 @@ export function useLiveMatches(avatar: unknown | null) {
     activePresetId,
     reloadActivePreset: loadActivePreset,
   };
-}
-
-/**
- * Records a click on a matched job (for learning). Stores no full job content.
- */
-export async function recordMatchClick(
-  userId: string,
-  match: LiveMatch,
-): Promise<void> {
-  try {
-    await supabase.from("job_matches").insert({
-      user_id: userId,
-      source_url: match.url,
-      source_portal: match.source_portal,
-      title: match.title,
-      location: match.location,
-      score: match.score,
-      clicked_at: new Date().toISOString(),
-    });
-  } catch (e) {
-    console.error("recordMatchClick failed:", e);
-  }
 }

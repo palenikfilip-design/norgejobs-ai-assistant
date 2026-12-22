@@ -34,7 +34,7 @@ export function toUserAccess(raw: unknown): UserAccess {
 }
 
 // Premium, limits and counters are decided and written by the server only;
-// this hook just reads them and asks the server to count a view or an unlock.
+// this hook just reads them. Unlocking an offer goes through unlock_job on the server.
 export function useUserAccess(userId: string | null) {
   const [access, setAccess] = useState<UserAccess>(defaultAccess);
   const [loading, setLoading] = useState(true);
@@ -51,12 +51,8 @@ export function useUserAccess(userId: string | null) {
   const canViewJob = access.isPremium || access.jobsViewedToday < access.dailyViewLimit;
   const remainingViews = Math.max(0, access.dailyViewLimit - access.jobsViewedToday);
 
-  const recordJobView = useCallback(async () => {
-    if (!userId || access.isPremium) return;
-    setAccess(a => ({ ...a, jobsViewedToday: a.jobsViewedToday + 1 }));
-    const { data, error } = await supabase.rpc("record_daily_job_view");
-    if (!error) setAccess(toUserAccess(data));
-  }, [userId, access.isPremium]);
+  /** Takes over the state the server returned with an unlock answer. */
+  const applyAccess = useCallback((next: UserAccess | null) => { if (next) setAccess(next); }, []);
 
   const useFreedUnlock = useCallback(async () => {
     if (!userId || access.freeUnlocksAvailable <= 0) return false;
@@ -71,7 +67,7 @@ export function useUserAccess(userId: string | null) {
     loading,
     canViewJob,
     remainingViews,
-    recordJobView,
+    applyAccess,
     useFreedUnlock,
     reload: loadAccess,
   };

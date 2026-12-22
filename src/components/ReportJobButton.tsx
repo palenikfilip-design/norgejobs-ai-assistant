@@ -11,11 +11,11 @@ import { useToast } from "@/hooks/use-toast";
 import { REPORT_REASONS } from "@/lib/reviewQueue";
 
 /** Logged-in job seekers can report an offer once. */
-const ReportJobButton = ({ jobUrl }: { jobUrl: string }) => {
+/** `jobId` is the catalogue id the server sent with the card. */
+const ReportJobButton = ({ jobId }: { jobId: string }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [jobId, setJobId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [reported, setReported] = useState(false);
   const [reason, setReason] = useState("invalid_info");
@@ -28,13 +28,10 @@ const ReportJobButton = ({ jobUrl }: { jobUrl: string }) => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setOpen(false); navigate("/login"); return; }
       setUserId(session.user.id);
-      const { data: job } = await supabase.from("public_jobs").select("id").eq("url", jobUrl).limit(1).maybeSingle();
-      if (!job) return;
-      setJobId(job.id);
-      const { data: mine } = await supabase.from("job_reports").select("id").eq("job_id", job.id).eq("user_id", session.user.id).maybeSingle();
+      const { data: mine } = await supabase.from("job_reports").select("id").eq("job_id", jobId).eq("user_id", session.user.id).maybeSingle();
       if (mine) setReported(true);
     })();
-  }, [open, jobUrl, navigate]);
+  }, [open, jobId, navigate]);
 
   const send = async () => {
     if (!jobId || !userId) return;

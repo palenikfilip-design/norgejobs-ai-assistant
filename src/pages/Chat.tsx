@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useUser } from "@/context/UserContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Loader2, Send, User, ThumbsUp, ThumbsDown, ExternalLink, Plus, Sparkles, History, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Send, User, ThumbsUp, ThumbsDown, ExternalLink, Plus, Sparkles, History, Trash2, Lock } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,20 +13,23 @@ import LeslieAvatar from "@/components/LeslieAvatar";
 import { readChatError } from "@/lib/chatError";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
+// A card as the server releases it: employer, link and summary only when `unlocked`.
 interface JobCard {
-  id: string;
+  job_id: string;
+  unlocked?: boolean;
+  region?: string | null;
   title: string;
   title_cs?: string | null;
   summary_cs?: string | null;
-  company: string | null;
-  location: string | null;
+  company?: string | null;
+  location?: string | null;
   country: string | null;
   salary_normalized_eur: number | null;
   salary_estimated_eur?: number | null;
   salary_is_estimated?: boolean | null;
   salary: string | null;
   currency: string | null;
-  url: string;
+  url?: string | null;
   display_category: string | null;
 }
 
@@ -75,6 +78,7 @@ const Chat = () => {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Record<string, "like" | "dislike">>({});
+  const [unlockingJob, setUnlockingJob] = useState<string | null>(null);
   const [ratingDetails, setRatingDetails] = useState<Record<string, { action: "like" | "dislike"; title: string; company: string | null; country: string | null; category: string | null }>>({});
   const [pendingRatingsSent, setPendingRatingsSent] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -105,15 +109,24 @@ const Chat = () => {
       setMessages([{ id: "welcome", role: "assistant", content: WELCOME }]);
       return;
     }
+    // History keeps only catalogue ids; the server returns each card by today's access.
+    const wanted = Array.from(new Set(data.flatMap((r) =>
+      (((r.metadata ?? {}) as { jobs?: Array<{ job_id?: string }> }).jobs ?? []).map((j) => j?.job_id).filter((id): id is string => !!id))));
+    const cards = new Map<string, JobCard>();
+    for (let i = 0; i < wanted.length; i += 50) {
+      const { data: chunk } = await supabase.rpc("get_job_cards", { p_ids: wanted.slice(i, i + 50) });
+      for (const c of ((chunk ?? []) as unknown as JobCard[])) cards.set(c.job_id, c);
+    }
     const loaded: Message[] = data
       .filter((r) => r.message_role === "user" || r.message_role === "assistant")
       .map((r) => {
-        const meta = (r.metadata ?? {}) as { jobs?: JobCard[]; preset_name?: string | null };
+        const raw = (r.metadata ?? {}) as { jobs?: Array<{ job_id?: string }>; preset_name?: string | null };
+        const meta = { preset_name: raw.preset_name, jobs: (raw.jobs ?? []).map((j) => cards.get(j?.job_id ?? "")).filter((c): c is JobCard => !!c) };
         return {
           id: r.id,
           role: r.message_role as "user" | "assistant",
           content: r.message_content,
-          jobs: meta.jobs ?? undefined,
+          jobs: meta.jobs.length > 0 ? meta.jobs : undefined,
           preset_id: r.preset_id ?? undefined,
           preset_name: meta.preset_name ?? undefined,
         };
@@ -197,15 +210,31 @@ const Chat = () => {
     }
   };
 
+  // The server decides; the card gets employer and link only from its answer.
+  const unlockJob = async (jobId: string) => {
+    setUnlockingJob(jobId);
+    const { data, error } = await supabase.rpc("unlock_job", { p_job_id: jobId });
+    setUnlockingJob(null);
+    const res = (error ? {} : data ?? {}) as { status?: string; job?: JobCard };
+    if (res.status === "ok" && res.job) {
+      const card = res.job;
+      setMessages((all) => all.map((m) => m.jobs ? { ...m, jobs: m.jobs.map((j) => (j.job_id === jobId ? card : j)) } : m));
+      return;
+    }
+    if (res.status === "limit_reached") toast({ title: t("dashboard.unlockLimitTitle"), description: t("dashboard.unlockLimitText") });
+    else if (res.status === "rate_limited") toast({ title: t("dashboard.unlockRateTitle"), description: t("dashboard.unlockRateText") });
+    else toast({ title: t("dashboard.unlockFailed"), variant: "destructive" });
+  };
+
   const reactToJob = async (job: JobCard, presetId: string | null | undefined, action: "like" | "dislike") => {
     if (!supabaseUser) return;
-    setReactions((r) => ({ ...r, [job.id]: action }));
+    setReactions((r) => ({ ...r, [job.job_id]: action }));
     setRatingDetails((r) => ({
       ...r,
-      [job.id]: {
+      [job.job_id]: {
         action,
         title: job.title_cs || job.title,
-        company: job.company,
+        company: job.company ?? null,
         country: job.country,
         category: job.display_category,
       },
@@ -213,7 +242,7 @@ const Chat = () => {
     setPendingRatingsSent(false);
     await supabase.from("user_job_interactions").insert({
       user_id: supabaseUser.id,
-      job_id: job.id,
+      job_id: job.job_id,
       action_type: action,
       metadata: { source: "leslie", preset_id: presetId ?? null, country: job.country, category: job.display_category },
     });
@@ -395,8 +424,8 @@ const Chat = () => {
                 )}
                 {msg.role === "assistant" && msg.jobs && msg.jobs.length > 0 && (
                   <div className="w-full space-y-2 mt-1">
-                    {msg.jobs.filter((j) => !!j.url).map((job) => (
-                      <div key={job.id} className="glass-card rounded-xl p-3 text-sm">
+                    {msg.jobs.map((job) => (
+                      <div key={job.job_id} className="glass-card rounded-xl p-3 text-sm">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-foreground truncate">{job.title_cs || job.title}</p>
@@ -404,7 +433,7 @@ const Chat = () => {
                               <p className="text-[11px] text-muted-foreground/70 italic truncate">orig: {job.title}</p>
                             )}
                             <p className="text-xs text-muted-foreground truncate">
-                              {job.company ? `${job.company} · ` : ""}{job.location || job.country || ""}
+                              {job.company ? `${job.company} · ` : ""}{job.location || [job.region, job.country].filter(Boolean).join(", ")}
                             </p>
                             {(() => {
                               if (job.salary_normalized_eur) {
@@ -430,27 +459,36 @@ const Chat = () => {
                               <p className="text-xs text-foreground/80 mt-1 line-clamp-2">{job.summary_cs}</p>
                             )}
                           </div>
-                          <a href={job.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
+                          {job.unlocked && job.url ? (
+                            <a href={job.url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          ) : <Lock className="w-4 h-4 text-muted-foreground" />}
                         </div>
                         <div className="flex gap-2 mt-2">
-                          <Button size="sm" variant={reactions[job.id] === "like" ? "default" : "outline"} className="h-7 px-2"
+                          <Button size="sm" variant={reactions[job.job_id] === "like" ? "default" : "outline"} className="h-7 px-2"
                             onClick={() => reactToJob(job, msg.preset_id, "like")}>
                             <ThumbsUp className="w-3 h-3" />
                           </Button>
-                          <Button size="sm" variant={reactions[job.id] === "dislike" ? "default" : "outline"} className="h-7 px-2"
+                          <Button size="sm" variant={reactions[job.job_id] === "dislike" ? "default" : "outline"} className="h-7 px-2"
                             onClick={() => reactToJob(job, msg.preset_id, "dislike")}>
                             <ThumbsDown className="w-3 h-3" />
                           </Button>
-                          <a
-                            href={job.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ml-auto inline-flex items-center gap-1 h-7 px-3 rounded-md bg-accent text-accent-foreground text-xs font-medium hover:opacity-90"
-                          >
-                            <ExternalLink className="w-3 h-3" /> Otevřít nabídku
-                          </a>
+                          {job.unlocked && job.url ? (
+                            <a
+                              href={job.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="ml-auto inline-flex items-center gap-1 h-7 px-3 rounded-md bg-accent text-accent-foreground text-xs font-medium hover:opacity-90"
+                            >
+                              <ExternalLink className="w-3 h-3" /> Otevřít nabídku
+                            </a>
+                          ) : (
+                            <Button size="sm" className="ml-auto h-7 px-3 text-xs" disabled={unlockingJob === job.job_id} onClick={() => unlockJob(job.job_id)}>
+                              {unlockingJob === job.job_id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Lock className="w-3 h-3 mr-1" />}
+                              {t("dashboard.unlock")}
+                            </Button>
+                          )}
                         </div>
                       </div>
                     ))}

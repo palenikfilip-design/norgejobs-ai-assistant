@@ -82,7 +82,7 @@ const Dashboard = () => {
     return () => { cancelled = true; };
   }, [supabaseUser?.id, user.hasCompletedOnboarding, navigate]);
 
-  const { access, canViewJob, remainingViews, recordJobView, useFreedUnlock } = useUserAccess(supabaseUser?.id ?? null);
+  const { access, remainingViews, applyAccess, useFreedUnlock, reload: reloadAccess } = useUserAccess(supabaseUser?.id ?? null);
   const { isActive: isPremium } = useSubscription(supabaseUser?.id ?? null);
   const isAdmin = useIsAdmin(supabaseUser?.id);
   const { track } = useJobInteractions(supabaseUser?.id ?? null);
@@ -110,7 +110,7 @@ const Dashboard = () => {
       desired_bonuses: a?.desiredBonuses ?? [],
     };
   }, [activeAvatars, profile]);
-  const { matches: liveMatches, loading: liveLoading, refresh: refreshLiveMatches, lastUpdated, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching);
+  const { matches: liveMatches, loading: liveLoading, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching);
   const liveJobs = useMemo(() => liveMatches.map(liveMatchToJob), [liveMatches]);
   const allJobs = useMemo(() => liveJobs, [liveJobs]);
 
@@ -154,7 +154,7 @@ const Dashboard = () => {
   const [coverLetterLimit, setCoverLetterLimit] = useState<number | null>(null);
   const [coverLetterIsPremium, setCoverLetterIsPremium] = useState(false);
   const [coverLetterLimitReached, setCoverLetterLimitReached] = useState(false);
-  const [viewedJobIds, setViewedJobIds] = useState<Set<string>>(new Set());
+  const [unlockingId, setUnlockingId] = useState<string | null>(null);
   const [highlightPresetId, setHighlightPresetId] = useState<string>("all");
 
 
@@ -369,21 +369,30 @@ const Dashboard = () => {
 
   const handleJobCardClick = (jobId: string) => {
     void track(jobId, "click");
-    if (viewedJobIds.has(jobId) || access.isPremium) {
-      void track(jobId, "view");
-      return;
-    }
-    setViewedJobIds(prev => new Set(prev).add(jobId));
     void track(jobId, "view");
-    recordJobView();
   };
 
-  const handleUnlockWithFree = async (jobId: string) => {
-    const ok = await useFreedUnlock();
-    if (ok) {
-      setViewedJobIds(prev => new Set(prev).add(jobId));
-      toast({ title: "Job unlocked!", description: "You used a free unlock." });
+  // The server decides whether the offer opens; the card gets its details only from its answer.
+  const handleUnlock = async (catalogJobId: string | null) => {
+    if (!catalogJobId || unlockingId) return;
+    setUnlockingId(catalogJobId);
+    const { status, access: next } = await unlockMatch(catalogJobId);
+    setUnlockingId(null);
+    applyAccess(next);
+    if (status === "ok") return;
+    if (status === "limit_reached") {
+      toast({ title: t("dashboard.unlockLimitTitle"), description: t("dashboard.unlockLimitText") });
+    } else if (status === "rate_limited") {
+      toast({ title: t("dashboard.unlockRateTitle"), description: t("dashboard.unlockRateText") });
+    } else {
+      toast({ title: t("dashboard.unlockFailed"), variant: "destructive" });
+      void reloadAccess();
     }
+  };
+
+  const handleUnlockWithFree = async (catalogJobId: string | null) => {
+    const ok = await useFreedUnlock();
+    if (ok) await handleUnlock(catalogJobId);
   };
 
   return (
@@ -516,7 +525,9 @@ const Dashboard = () => {
                 return (
                   <p className="text-muted-foreground mt-1 leading-relaxed">
                     {scope ? <>{t("dashboard.forPreset", { name: scope.name }).trim()}: </> : null}
-                    {t("dashboard.summary", { total, high, title: best.title, company: best.company, score: best.matchScore })}{" "}
+                    {best.company
+                      ? t("dashboard.summary", { total, high, title: best.title, company: best.company, score: best.matchScore })
+                      : t("dashboard.summaryNoCompany", { total, high, title: best.title, score: best.matchScore })}{" "}
                     {avg >= 70 ? t("dashboard.summaryStrong", { avg }) : t("dashboard.summaryWeak", { avg })}
                   </p>
                 );
@@ -635,7 +646,7 @@ const Dashboard = () => {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {remainingViews > 0
-                      ? "Click on a job to use a view"
+                      ? "Unlock a job to use a view"
                       : "Upgrade to Premium for unlimited access"}
                   </p>
                 </div>
@@ -662,36 +673,25 @@ const Dashboard = () => {
             </div>
           )}
           {filteredJobs.map((job, i) => {
-            const isViewed = viewedJobIds.has(job.id);
-            const isWithinLimit = i < access.dailyViewLimit || access.isPremium;
-            const showFull = access.isPremium || isViewed || (isWithinLimit && i < (access.jobsViewedToday + viewedJobIds.size));
-
-            // First N jobs are always visible (already viewed today)
-            if (access.isPremium || i < access.jobsViewedToday || isViewed) {
+            const live = job as EnhancedJob & { locked?: boolean; catalogJobId?: string | null };
+            if (!live.locked) {
               return (
                 <div key={job.id} onClick={() => handleJobCardClick(job.id)}>
                   <EnhancedJobCard job={job} index={i} userCurrency="CZK" onGenerateCoverLetter={handleGenerateCoverLetter} onSaveJob={handleSaveJob} />
                 </div>
               );
             }
-
-            // Jobs within remaining limit — show full but record on click
-            if (canViewJob && !isViewed) {
-              return (
-                <div key={job.id} onClick={() => handleJobCardClick(job.id)}>
-                  <EnhancedJobCard job={job} index={i} userCurrency="CZK" onGenerateCoverLetter={handleGenerateCoverLetter} onSaveJob={handleSaveJob} />
-                </div>
-              );
-            }
-
-            // Over limit — blurred
             return (
               <BlurredJobCard
                 key={job.id}
                 job={job}
                 index={i}
+                remainingUnlocks={remainingViews}
+                unlocking={unlockingId === live.catalogJobId}
+                canUnlock={!!live.catalogJobId}
+                onUnlock={() => handleUnlock(live.catalogJobId ?? null)}
                 freeUnlocksAvailable={access.freeUnlocksAvailable}
-                onUnlockWithFree={() => handleUnlockWithFree(job.id)}
+                onUnlockWithFree={() => handleUnlockWithFree(live.catalogJobId ?? null)}
               />
             );
           })}

@@ -1,3 +1,4 @@
+import { aiLimited } from "../_shared/aiLimitedHandler.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 // interpret-correction — turn a plain-language user correction into structured
 // operations against their learning profile + active preset. Explicit text
@@ -35,7 +36,7 @@ Vrať VÝHRADNĚ validní JSON ve tvaru:
 }
 Pokud uživatel jen kecá a nedá se z toho nic vyvodit, vrať prázdné operations[] a zdvořilou odpověď.`;
 
-serve(async (req) => {
+serve(aiLimited("preferences", corsHeaders, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const authHeader = req.headers.get("Authorization");
@@ -202,4 +203,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

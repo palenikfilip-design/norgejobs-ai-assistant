@@ -38,7 +38,8 @@
     "viewsExhausted": "Sie haben alle kostenlosen Ansichten verbraucht",
     "clickJobToView": "Klicken Sie auf einen Job, um eine Ansicht zu nutzen",
     "upgradePremium": "Upgrade auf Premium für unbegrenzten Zugriff",
-    "jobSources": "Jobquellen"
+    "jobSources": "Jobquellen",
+    "summaryNoCompany": "Heute haben Sie {{total}} neue Jobs, {{high}} über 80% Match. Beste Wahl: {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Tageshighlights",

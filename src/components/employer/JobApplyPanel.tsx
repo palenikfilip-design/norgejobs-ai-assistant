@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { FileText, Mail, MessageSquare, Loader2, MapPin } from "lucide-react";
 import type { ContactOption } from "@/lib/employerJobs";
 
-type Job = { title: string; location: string | null; salary: string | null; description: string | null; raw_data: unknown };
+type Job = { title: string; location: string | null; salary: string | null; description: string | null; contact_options?: ContactOption[] };
 const ERRORS: Record<string, string> = {
   duplicate: "Na tuto nabídku už máš přihlášku.", offer_not_open: "Nabídka už není otevřená.",
   method_not_accepted: "Firma tento způsob kontaktu nepřijímá.", cv_required: "Vyber životopis.",
@@ -19,6 +19,7 @@ const ERRORS: Record<string, string> = {
 export default function JobApplyPanel({ jobId, companyName }: { jobId: string; companyName: string }) {
   const { toast } = useToast();
   const [job, setJob] = useState<Job | null | undefined>(undefined);
+  const [limitReached, setLimitReached] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [applied, setApplied] = useState(false);
   const [cvs, setCvs] = useState<{ id: string; title: string }[]>([]);
@@ -31,12 +32,15 @@ export default function JobApplyPanel({ jobId, companyName }: { jobId: string; c
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("public_jobs").select("title, location, salary, description, raw_data")
-        .eq("source_portal", "employer").eq("external_id", jobId).eq("is_active", true).maybeSingle();
-      setJob(data);
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) { setJob(null); return; }
       setUserId(session.user.id);
+      // The server opens the offer by the same daily rules as every other path to an offer.
+      const { data, error } = await supabase.rpc("unlock_employer_job", { p_employer_job_id: jobId });
+      const res = (error ? {} : data ?? {}) as { status?: string; job?: Job };
+      if (res.status === "limit_reached" || res.status === "rate_limited") { setLimitReached(true); setJob(null); return; }
+      setJob(res.status === "ok" && res.job ? res.job : null);
+      if (res.status !== "ok") return;
       const [{ data: a }, { data: c }] = await Promise.all([
         supabase.from("job_applications").select("id").eq("employer_job_id", jobId).maybeSingle(),
         supabase.from("user_cvs").select("id, title").order("updated_at", { ascending: false }),
@@ -46,8 +50,20 @@ export default function JobApplyPanel({ jobId, companyName }: { jobId: string; c
   }, [jobId]);
 
   if (job === undefined) return null;
+  if (limitReached) return (
+    <div className="glass-card-elevated rounded-2xl p-6 text-sm flex flex-wrap items-center gap-3">
+      Dnešní odemčení nabídek jsou vyčerpaná. Zítra máš další, s Premium bez omezení.
+      <Button asChild size="sm"><Link to="/premium">Premium</Link></Button>
+    </div>
+  );
+  if (!job && !userId) return (
+    <div className="glass-card-elevated rounded-2xl p-6 text-sm flex flex-wrap items-center gap-3">
+      Pro zobrazení nabídky se přihlas.
+      <Button asChild size="sm"><Link to="/login">Přihlásit se</Link></Button>
+    </div>
+  );
   if (!job) return <div className="glass-card-elevated rounded-2xl p-6 text-muted-foreground">Tato nabídka už není aktivní.</div>;
-  const opts = (((job.raw_data as { contact_options?: ContactOption[] })?.contact_options) ?? []) as ContactOption[];
+  const opts = (job.contact_options ?? []) as ContactOption[];
 
   const submit = async () => {
     if (!mode || !consent) return;
