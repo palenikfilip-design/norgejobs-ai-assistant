@@ -70,3 +70,10 @@ GRANT UPDATE ON public.app_limits, public.ai_daily_budget, public.ai_gateway_sta
 COMMENT ON TABLE public.admin_settings_log IS 'DEPRECATED: Phase 1D rolled back (history kept)';
 COMMENT ON FUNCTION public.admin_set_ai_daily_limit(numeric) IS 'DEPRECATED: Phase 1D rolled back (AiCostsCard must be restored from git too)';
 -- Limit rows applications.* and email.applications.daily_total in app_limits become unused; leave them.
+
+-- 5) Migration 0026: chat history writable by the user again, company readable by owner without role
+GRANT INSERT ON public.leslie_chat_history, public.leslie_conversations TO authenticated;
+GRANT UPDATE ON public.leslie_conversations TO authenticated;
+CREATE POLICY "Users insert own leslie chat" ON public.leslie_chat_history FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users insert own conversations" ON public.leslie_conversations FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+ALTER POLICY "Owner reads own company" ON public.companies USING ((auth.uid() = user_id) OR public.has_role(auth.uid(), 'admin'));

@@ -86,7 +86,7 @@ const EmployerDashboard = () => {
                   {(st === "closed" || st === "expired") && c.status !== "suspended" && <Button size="sm" variant="ghost" onClick={() => setStatus(j.id, "pending_review")}>Znovu odeslat ke schválení</Button>}
                   {admin && st === "pending_review" && <Button size="sm" onClick={() => setStatus(j.id, "published")}>Zveřejnit (admin)</Button>}
                 </div>
-                {st !== "draft" && st !== "pending_review" && <OfferApplications jobId={j.id} title={j.title} />}
+                <OfferApplications jobId={j.id} title={j.title} />
               </div>
             );
           })}

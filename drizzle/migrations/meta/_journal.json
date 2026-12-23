@@ -183,6 +183,13 @@
       "when": 1798012789829,
       "tag": "0025_phase1d_application_status_only_update",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798028195456,
+      "tag": "0026_phase1d_chat_history_server_only_and_company_read_role",
+      "breakpoints": true
     }
   ]
 }
