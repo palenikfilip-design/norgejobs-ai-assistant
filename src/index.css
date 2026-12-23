@@ -452,3 +452,65 @@
 }
 /* The approved logo is drawn for a white ground: it sits on a white plate, unchanged. */
 .landing-logo-plate { display: inline-block; background: hsl(var(--brand-white)); border-radius: 0.875rem; padding: 0.3rem 0.6rem; }
+
+/* Owner's second reference: compact landscape introduction and closely grouped cards.
+   These rules are scoped to the landing page; account screens are unchanged. */
+.landing-reference { background: linear-gradient(180deg, hsl(var(--brand-white)), hsl(var(--brand-light-blue) / .6)); }
+.landing-reference__header { min-height: 72px; max-width: none; padding: 10px max(16px, calc((100vw - 1152px) / 2)); background: hsl(var(--brand-navy)); }
+.landing-reference__header .landing-logo-plate { border-radius: 8px; padding: 3px 8px; }
+.landing-reference__scenery { position: absolute; inset: 72px 0 0; }
+.landing-reference__scenery img { width: 100%; height: 100%; object-fit: cover; object-position: center 58%; }
+.landing-reference__scenery::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, hsl(var(--brand-navy) / .18), hsl(var(--brand-navy) / .7) 35%, hsl(var(--brand-navy) / .5) 70%, hsl(var(--brand-navy) / .12)); }
+.landing-reference__intro { padding-top: 0; padding-bottom: 20px; }
+.landing-reference__hero-grid { display: grid; grid-template-columns: 30% 1fr; align-items: center; min-height: 338px; gap: 16px; }
+.landing-reference__portrait { align-self: stretch; position: relative; min-height: 310px; margin-left: -16px; }
+.landing-reference__portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% center; mask-image: linear-gradient(90deg, hsl(var(--brand-white)) 82%, transparent), linear-gradient(180deg, hsl(var(--brand-white)) 90%, transparent); mask-composite: intersect; }
+.landing-reference__copy { padding: 25px 0; max-width: 670px; }
+.landing-reference__copy::before { inset: 0 -24px; background: hsl(var(--brand-navy) / .84); }
+.landing-reference__copy .landing-panel-soft { font-size: 12px; margin-bottom: 12px; }
+.landing-reference__stats { background: linear-gradient(135deg, hsl(var(--brand-blue)), hsl(var(--brand-navy))); box-shadow: var(--shadow-lg); }
+.landing-reference__overview { display: grid; grid-template-columns: 1.08fr 1fr; gap: 20px; padding: 24px 16px; }
+.landing-reference__how, .landing-reference__features { padding: 0; min-width: 0; }
+.landing-reference__overview section > div { padding: 0; }
+.landing-reference__overview h2 { font-size: 26px; }
+.landing-reference__overview .text-center { text-align: left; }
+.landing-reference__overview .text-center > p { font-size: 14px; }
+.landing-reference__how .grid { grid-template-columns: 1fr; gap: 8px; }
+.landing-reference__how .landing-card { padding: 14px 18px; }
+.landing-reference__how .landing-card > div { float: left; margin: 0 12px 0 0; }
+.landing-reference__how h3 { font-size: 16px; margin-bottom: 3px; }
+.landing-reference__how .landing-card p { font-size: 13px; }
+.landing-reference__features .grid { grid-template-columns: 1fr; gap: 4px; }
+.landing-reference__features .grid > div { border-radius: 14px; background: hsl(var(--brand-light-blue) / .7); padding: 12px 16px; }
+.landing-reference__features .grid p { font-size: 13px; }
+.landing-reference__chance { padding: 0 0 28px; }
+.landing-reference__chance-panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; padding: 12px; border-radius: 24px; background: var(--gradient-navy); box-shadow: var(--shadow-lg); }
+.landing-reference__plan { border-radius: 16px; }
+.landing-reference__chance-panel h2 { font-size: 22px; }
+.landing-reference__guide { border-radius: 16px; box-shadow: var(--shadow-sm); }
+.landing-reference__guide-photo { width: 100%; height: auto; aspect-ratio: 1.75; object-fit: cover; }
+.landing-reference__guide h3 { font-size: 21px; }
+.landing-reference__guide p { font-size: 13px; }
+.landing-reference__employer { background: linear-gradient(100deg, hsl(var(--brand-white)), hsl(var(--brand-light-blue))); }
+@media (max-width: 1023px) { .landing-reference__header { gap: 12px; } .landing-reference__header nav { gap: 12px; font-size: 12px; } }
+@media (max-width: 767px) {
+  .landing-reference__header { min-height: 66px; gap: 6px; }
+  .landing-reference__header .landing-logo-plate img { height: 27px; }
+  .landing-reference__header > div { font-size: 12px; }
+  .landing-reference__scenery { inset: 66px 0 0; }
+  .landing-reference__hero-grid { grid-template-columns: 1fr; gap: 0; }
+  .landing-reference__portrait { min-height: 205px; margin: 0 -16px; }
+  .landing-reference__portrait img { object-fit: cover; object-position: center 38%; mask-image: linear-gradient(180deg, hsl(var(--brand-white)) 65%, transparent); }
+  .landing-reference__copy { padding: 0 0 20px; }
+  .landing-reference__copy::before { background: hsl(var(--brand-navy) / .85); inset: -20px -16px 0; }
+  .landing-reference__copy h1 { font-size: 30px; }
+  .landing-reference__copy > p { font-size: 14px; }
+  .landing-reference__overview { grid-template-columns: 1fr; gap: 24px; }
+  .landing-reference__chance-panel { grid-template-columns: 1fr; gap: 4px; }
+  .landing-reference__chance-copy > div { padding: 16px; }
+  .landing-reference__chance-copy > div + div { padding-top: 0; }
+  .landing-reference__guide-photo { aspect-ratio: 1.35; }
+  .landing-reference__guide > div { padding-left: 10px; padding-right: 10px; }
+  .landing-reference__guide > span { margin-left: 10px; }
+  .landing-reference__employer h2 { font-size: 23px; }
+}

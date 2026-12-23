@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { BarChart3, TrendingUp, Bot, ArrowRight, Sparkles, Globe, MessageCircle, MessagesSquare, Search, CheckCircle2, Building2, Users, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import LeslieAvatar from "@/components/LeslieAvatar";
-import leslieFullBody from "@/assets/leslie-fullbody.png";
-import LandingLandscape from "@/components/LandingLandscape";
+import leslieIntro from "@/assets/guides/leslie-intro.png.asset.json";
+import maxPortrait from "@/assets/guides/max.png.asset.json";
+import erikPortrait from "@/assets/guides/erik.png.asset.json";
+import noraPortrait from "@/assets/guides/nora.png.asset.json";
+import fjordPhoto from "@/assets/landscapes/fjord.jpg.asset.json";
+
 import logoAsset from "@/assets/leslie-ai-norgejobs-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -115,10 +118,10 @@ const Index = () => {
 
   // Leslie is the only working guide; the others are announced, not selectable yet.
   const guides = [
-    { name: "Leslie", role: t("landing.guideLeslie"), main: true },
-    { name: "Max", role: t("landing.guideMax"), main: false },
-    { name: "Erik", role: t("landing.guideErik"), main: false },
-    { name: "Nora", role: t("landing.guideNora"), main: false },
+    { name: "Leslie", role: t("landing.guideLeslie"), image: leslieIntro.url, main: true },
+    { name: "Max", role: t("landing.guideMax"), image: maxPortrait.url, main: false },
+    { name: "Erik", role: t("landing.guideErik"), image: erikPortrait.url, main: false },
+    { name: "Nora", role: t("landing.guideNora"), image: noraPortrait.url, main: false },
   ];
 
   // Show the real catalog size; enrichment progress is shown as a subtitle.
@@ -150,15 +153,15 @@ const Index = () => {
   })();
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen landing-reference">
       {/* Hero */}
       <section className="relative overflow-hidden landing-hero">
-        <LandingLandscape />
+        <div className="landing-reference__scenery" aria-hidden="true"><img src={fjordPhoto.url} alt="" fetchPriority="high" /></div>
 
         {/* Top navigation */}
-        <header className="relative z-20 max-w-6xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <header className="relative z-20 mx-auto px-4 flex flex-wrap items-center gap-x-6 gap-y-3 landing-reference__header">
           <Link to="/" className="landing-logo-plate shrink-0">
-            <img src={logoAsset.url} alt="Leslie AI by Norgejobs – Beyond Borders" width={900} height={271} className="h-10 md:h-12 w-auto" />
+            <img src={logoAsset.url} alt="Leslie AI by Norgejobs – Beyond Borders" width={900} height={271} className="h-8 md:h-9 w-auto" />
           </Link>
           <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-primary-foreground" aria-label={t("landing.navLabel")}>
             <a href="#search" className="hover:underline underline-offset-4">{t("landing.navSearch")}</a>
@@ -205,40 +208,24 @@ const Index = () => {
           </div>
         </header>
 
-        <div className="relative max-w-6xl mx-auto px-4 pt-8 md:pt-10 pb-8 md:pb-10">
-          <div className="flex flex-col md:flex-row items-center gap-6 md:gap-10">
-            {/* Leslie */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="flex-shrink-0 hidden md:block"
-            >
-              <img
-                src={leslieFullBody}
-                alt="Leslie AI"
-                width={768}
-                height={1376}
-                className="relative w-52 lg:w-64 h-auto drop-shadow-2xl select-none"
-                draggable={false}
-              />
-            </motion.div>
-            <div className="flex-shrink-0 md:hidden">
-              <LeslieAvatar shape="circle" className="w-32 h-32 ring-4 ring-primary-foreground/20 shadow-2xl" />
+        <div className="relative max-w-6xl mx-auto px-4 landing-reference__intro">
+          <div className="landing-reference__hero-grid">
+            <div className="landing-reference__portrait">
+              <img src={leslieIntro.url} alt="Leslie AI" width={307} height={291} draggable={false} />
             </div>
 
             {/* Text + search */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7 }}
-              className="text-center md:text-left flex-1 min-w-0 landing-hero__text"
+              className="text-left min-w-0 landing-hero__text landing-reference__copy"
             >
               <div className="inline-flex items-center px-4 py-1.5 rounded-full landing-panel-soft border border-primary-foreground/60 text-primary-foreground text-sm mb-4">
                 {t("landing.heroBadge")}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-primary-foreground leading-tight mb-4">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-primary-foreground leading-tight mb-3">
                 {t("landing.heroTitle1")}{" "}
                 <span className="md:block">
                   {t("landing.heroTitle2")}{" "}
@@ -246,7 +233,7 @@ const Index = () => {
                 </span>
               </h1>
 
-              <p className="text-base md:text-lg text-primary-foreground max-w-xl mx-auto md:mx-0 mb-5">
+              <p className="text-base text-primary-foreground max-w-xl mb-4">
                 {t("landing.heroIntro")}
               </p>
 
@@ -285,10 +272,10 @@ const Index = () => {
           </div>
 
           {/* Market statistics — live figures from the server snapshot */}
-          <div className="relative mt-6 rounded-2xl landing-panel border px-4 py-4 md:px-6" data-testid="landing-stats">
+          <div className="relative rounded-2xl landing-panel border px-4 py-4 md:px-6 landing-reference__stats" data-testid="landing-stats">
             <dl className="grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-4 text-center lg:text-left lg:divide-x lg:divide-primary-foreground/15">
               <div className="lg:pr-4">
-                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
                   <CountUp value={jobCount} locale={numberLocale} />
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.statsActive")}</dt>
@@ -298,20 +285,20 @@ const Index = () => {
               </div>
               {showNewestJobs(stats) && (
                 <div data-testid="newest-jobs-counter" className="lg:px-4 min-w-0">
-                  <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none whitespace-nowrap">
+                  <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none whitespace-nowrap">
                     +{stats.jobs_today?.toLocaleString(numberLocale)}
                   </dd>
                   <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.newJobsLast24Hours")}</dt>
                 </div>
               )}
               <div className="lg:px-4">
-                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
                   <CountUp value={countries} locale={numberLocale} />
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.countriesLabel")}</dt>
               </div>
               <div className="lg:px-4">
-                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
                   <CountUp value={companies} locale={numberLocale} />
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.employersLabel")}</dt>
@@ -327,25 +314,26 @@ const Index = () => {
         </div>
       </section>
 
+      <div className="landing-reference__overview max-w-6xl mx-auto">
       {/* Jak to funguje — 3 steps */}
-      <section id="how" className="py-16 md:py-20 bg-background scroll-mt-6">
+      <section id="how" className="landing-reference__how scroll-mt-6">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
+          <div className="text-center mb-5">
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
               {t("landing.howTitle")}
             </h2>
             <p className="text-muted-foreground text-lg">{t("landing.howSubtitle")}</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-4">
             {steps.map((s, i) => (
               <motion.div
                 key={s.num}
-                initial={{ opacity: 0, y: 20 }}
+                initial={false}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="landing-card p-7 relative"
+                className="landing-card p-5 relative"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <span className="font-display font-bold text-lg leading-none w-9 h-9 rounded-full bg-accent-gradient text-accent-foreground flex items-center justify-center shrink-0">
@@ -365,26 +353,62 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Preview cards: features that open after registration. No figures are shown here. */}
-      <section id="chance" className="pb-16 md:pb-20 bg-background scroll-mt-6">
+      {/* Features */}
+      <section className="landing-reference__features">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="landing-card overflow-hidden flex flex-col" data-testid="preview-chance">
-              <div className="bg-navy-gradient text-primary-foreground px-6 py-5 flex items-center gap-4">
+          <div className="text-center mb-5">
+            <p className="text-red-accent font-bold mb-1">{t("landing.featuresKicker")}</p>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
+              {t("landing.featuresTitle")}
+            </h2>
+            <p className="text-muted-foreground text-lg">
+              {t("landing.featuresSub")}
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {features.map((f, i) => (
+              <motion.div
+                key={f.title}
+                initial={false}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="flex items-start gap-3 p-3"
+              >
+                <f.icon className="w-9 h-9 text-red-accent shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <div className="px-4 pt-3">
+                  <h3 className="font-display font-bold text-foreground mb-1">{f.title}</h3>
+                  <p className="text-sm text-foreground/90">{f.desc}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      </div>
+
+      {/* Preview cards: features that open after registration. No figures are shown here. */}
+      <section id="chance" className="landing-reference__chance scroll-mt-6">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="landing-reference__chance-panel">
+            <div className="overflow-hidden flex flex-col landing-reference__chance-copy" data-testid="preview-chance">
+              <div className="text-primary-foreground px-6 pt-6 pb-3 flex items-center gap-4">
                 <BarChart3 className="w-10 h-10 shrink-0" aria-hidden="true" />
                 <div>
                   <h2 className="font-display text-2xl font-bold">{t("landing.chanceTitle")}</h2>
                   <p className="text-primary-foreground/90">{t("landing.chanceSub")}</p>
                 </div>
               </div>
-              <div className="p-6 flex flex-col gap-4 flex-1">
-                <p className="text-foreground/90">{t("landing.chanceDesc")}</p>
-                <Link to="/signup" className="mt-auto font-bold text-red-accent hover:underline underline-offset-4 inline-flex items-center gap-1">
+              <div className="px-6 pb-6 flex flex-col gap-4 flex-1">
+                <p className="text-primary-foreground/90">{t("landing.chanceDesc")}</p>
+                <Link to="/signup" className="mt-auto font-bold text-primary-foreground hover:underline underline-offset-4 inline-flex items-center gap-1">
                   {t("landing.chanceLink")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
-            <div className="landing-card p-6 flex flex-col gap-4" data-testid="preview-plan">
+            <div className="landing-card p-5 flex flex-col gap-3 landing-reference__plan" data-testid="preview-plan">
               <h2 className="font-display text-2xl font-bold text-foreground flex items-center gap-3">
                 <TrendingUp className="w-7 h-7 text-red-accent shrink-0" aria-hidden="true" />
                 {t("landing.planTitle")}
@@ -396,26 +420,20 @@ const Index = () => {
             </div>
           </div>
 
-          <div className="text-center mt-14 mb-8">
+          <div className="text-center mt-8 mb-5">
             <p className="text-red-accent font-bold mb-1">{t("landing.guideKicker")}</p>
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">{t("landing.guideTitle")}</h2>
             <p className="text-foreground/90 max-w-xl mx-auto">{t("landing.guideSub")}</p>
           </div>
           <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="preview-guides">
             {guides.map((g) => (
-              <li key={g.name} className={`landing-card p-4 flex flex-col gap-3 ${g.main ? "ring-2 ring-red-accent" : ""}`}>
-                {g.main ? (
-                  <LeslieAvatar shape="circle" className="w-20 h-20 mx-auto" />
-                ) : (
-                  <div className="w-20 h-20 mx-auto rounded-full bg-background border border-border flex items-center justify-center font-display text-3xl font-bold text-foreground" aria-hidden="true">
-                    {g.name[0]}
-                  </div>
-                )}
-                <div>
+              <li key={g.name} className={`landing-card overflow-hidden flex flex-col landing-reference__guide ${g.main ? "ring-2 ring-red-accent" : ""}`}>
+                <img src={g.image} alt={g.name} loading="lazy" width={230} height={132} className="landing-reference__guide-photo" />
+                <div className="px-4 pt-3">
                   <h3 className="font-display text-xl font-bold text-foreground">{g.name}</h3>
                   <p className="text-sm text-foreground/90">{g.role}</p>
                 </div>
-                <span className={`mt-auto self-start text-xs font-bold px-2.5 py-1 rounded-full ${g.main ? "bg-accent-gradient text-accent-foreground" : "bg-background text-foreground border border-border"}`}>
+                <span className={`mt-3 mb-4 ml-4 self-start text-xs font-bold px-2.5 py-1 rounded-full ${g.main ? "bg-accent-gradient text-accent-foreground" : "bg-background text-foreground border border-border"}`}>
                   {g.main ? t("landing.guideMain") : t("landing.guideSoon")}
                 </span>
               </li>
@@ -431,54 +449,17 @@ const Index = () => {
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-10 text-center">
               {t("landing.testimonialsTitle")}
             </h2>
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-3 gap-4">
               {/* Testimonial cards rendered here once data is available */}
             </div>
           </div>
         </section>
       )}
 
-      {/* Features */}
-      <section className="pb-16 md:pb-20 bg-background">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="text-center mb-10">
-            <p className="text-red-accent font-bold mb-1">{t("landing.featuresKicker")}</p>
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
-              {t("landing.featuresTitle")}
-            </h2>
-            <p className="text-muted-foreground text-lg">
-              {t("landing.featuresSub")}
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {features.map((f, i) => (
-              <motion.div
-                key={f.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="landing-card p-5 flex items-start gap-4"
-              >
-                <f.icon className="w-9 h-9 text-red-accent shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <div>
-                  <h3 className="font-display font-bold text-foreground mb-1">{f.title}</h3>
-                  <p className="text-sm text-foreground/90">{f.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA */}
-      <section className="px-4 pb-16 bg-background">
-        <div className="max-w-6xl mx-auto rounded-3xl bg-navy-gradient px-6 py-14 text-center shadow-xl">
-          <LeslieAvatar
-            shape="circle"
-            className="w-20 h-20 mx-auto mb-6 border-2 border-primary-foreground/20 block"
-          />
+      <section className="px-4 pb-7">
+        <div className="max-w-6xl mx-auto rounded-3xl bg-navy-gradient px-6 py-7 text-center shadow-xl">
+          <img src={leslieIntro.url} alt="Leslie" loading="lazy" width={80} height={80} className="w-20 h-20 object-cover rounded-full mx-auto mb-4" />
           <h2 className="font-display text-3xl md:text-4xl font-bold text-primary-foreground mb-4">
             {t("landing.ctaReadyTitle")}
           </h2>
@@ -497,8 +478,8 @@ const Index = () => {
       </section>
 
       {/* Pro firmy — vstup do existujícího firemního účtu (/for-employers) */}
-      <section className="px-4 pb-16 bg-background">
-        <div className="max-w-3xl mx-auto landing-card px-6 py-10 text-center">
+      <section className="px-4 pb-7">
+        <div className="max-w-6xl mx-auto landing-card px-6 py-6 text-center landing-reference__employer">
           <p className="text-red-accent font-semibold uppercase tracking-wider text-xs mb-3">
             {t("landing.employerSectionKicker")}
           </p>
@@ -531,16 +512,16 @@ const Index = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-card border-t border-border py-8">
+      <footer className="bg-navy text-primary-foreground py-8 landing-reference__footer">
         <div className="max-w-3xl mx-auto px-4 text-center space-y-3">
           <img src={logoAsset.url} alt="Leslie AI by Norgejobs – Beyond Borders" width={900} height={271} loading="lazy" className="h-12 w-auto mx-auto landing-logo-plate" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
+          <p className="text-xs text-primary-foreground/90 leading-relaxed">
             {t("landing.footerBetaNote")}
           </p>
-          <p className="text-xs text-muted-foreground/80">
+          <p className="text-xs text-primary-foreground/80">
             {t("landing.footerBuiltSolo")}
           </p>
-          <p className="text-[11px] text-muted-foreground/60">© 2026 Leslie AI</p>
+          <p className="text-[11px] text-primary-foreground/80">© 2026 Leslie AI</p>
         </div>
       </footer>
     </div>
