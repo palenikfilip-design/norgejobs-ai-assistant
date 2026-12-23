@@ -2,12 +2,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useUser } from "@/context/UserContext";
 import { Button } from "@/components/ui/button";
-import { Bot, ArrowRight, Sparkles, Globe, MessageCircle, MessagesSquare, Search, CheckCircle2, Building2, Users, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BarChart3, TrendingUp, Bot, ArrowRight, Sparkles, Globe, MessageCircle, MessagesSquare, Search, CheckCircle2, Building2, Users, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import LeslieAvatar from "@/components/LeslieAvatar";
 import leslieFullBody from "@/assets/leslie-fullbody.png";
 import LandingLandscape from "@/components/LandingLandscape";
+import logoAsset from "@/assets/leslie-ai-norgejobs-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
 import {
   type LeslieStats,
@@ -79,6 +80,16 @@ const Index = () => {
     };
   }, []);
 
+  // The catalogue is for signed-in users only: the search field keeps what the visitor
+  // typed for this browser tab and leads to registration.
+  const [query, setQuery] = useState("");
+  const submitSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const text = query.trim();
+    try { if (text) sessionStorage.setItem("leslie_pending_search", text); } catch { /* private mode */ }
+    navigate("/signup");
+  };
+
   useEffect(() => {
     if (user.isAuthenticated && user.hasCompletedOnboarding) {
       navigate("/dashboard");
@@ -100,6 +111,14 @@ const Index = () => {
     { icon: Sparkles, title: t("landing.feat2Title"), desc: t("landing.feat2Desc") },
     { icon: Globe, title: t("landing.feat3Title"), desc: t("landing.feat3Desc") },
     { icon: MessageCircle, title: t("landing.feat4Title"), desc: t("landing.feat4Desc") },
+  ];
+
+  // Leslie is the only working guide; the others are announced, not selectable yet.
+  const guides = [
+    { name: "Leslie", role: t("landing.guideLeslie"), main: true },
+    { name: "Max", role: t("landing.guideMax"), main: false },
+    { name: "Erik", role: t("landing.guideErik"), main: false },
+    { name: "Nora", role: t("landing.guideNora"), main: false },
   ];
 
   // Show the real catalog size; enrichment progress is shown as a subtitle.
@@ -132,184 +151,186 @@ const Index = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Top bar with language switcher */}
-      <div className="absolute top-0 right-0 z-20 p-4 flex items-center gap-1 text-sm">
-        <Link
-          to="/for-employers"
-          data-testid="employer-entry"
-          className="px-2 py-1 rounded font-medium text-primary-foreground hover:text-primary-foreground transition"
-        >
-          {t("landing.forCompanies")}
-        </Link>
-        <span className="text-primary-foreground/30">|</span>
-        <button
-          onClick={() => i18n.changeLanguage("cs")}
-          className={`px-2 py-1 rounded transition ${currentLang === "cs" ? "text-primary-foreground font-semibold" : "text-primary-foreground/75 hover:text-primary-foreground/90"}`}
-          aria-label="Čeština"
-        >
-          🇨🇿 CS
-        </button>
-        <span className="text-primary-foreground/30">|</span>
-        <button
-          onClick={() => i18n.changeLanguage("en")}
-          className={`px-2 py-1 rounded transition ${currentLang === "en" ? "text-primary-foreground font-semibold" : "text-primary-foreground/75 hover:text-primary-foreground/90"}`}
-          aria-label="English"
-        >
-          🇬🇧 EN
-        </button>
-      </div>
-
       {/* Hero */}
       <section className="relative overflow-hidden landing-hero">
         <LandingLandscape />
 
-        <div className="relative max-w-5xl mx-auto px-4 py-10 md:py-14">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-12">
-            {/* Leslie Avatar */}
+        {/* Top navigation */}
+        <header className="relative z-20 max-w-6xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link to="/" className="landing-logo-plate shrink-0">
+            <img src={logoAsset.url} alt="Leslie AI by Norgejobs – Beyond Borders" width={900} height={271} className="h-10 md:h-12 w-auto" />
+          </Link>
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-primary-foreground" aria-label={t("landing.navLabel")}>
+            <a href="#search" className="hover:underline underline-offset-4">{t("landing.navSearch")}</a>
+            <a href="#chance" className="hover:underline underline-offset-4">{t("landing.navChance")}</a>
+            <a href="#how" className="hover:underline underline-offset-4">{t("landing.navHow")}</a>
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-2 text-sm">
+            <Link
+              to="/for-employers"
+              data-testid="employer-entry"
+              className="px-2 py-1 rounded font-medium text-primary-foreground hover:underline underline-offset-4"
+            >
+              {t("landing.forCompanies")}
+            </Link>
+            <span className="text-primary-foreground/30">|</span>
+            <button
+              onClick={() => i18n.changeLanguage("cs")}
+              className={`px-2 py-1 rounded transition ${currentLang === "cs" ? "text-primary-foreground font-semibold" : "text-primary-foreground/75 hover:text-primary-foreground/90"}`}
+              aria-label="Čeština"
+            >
+              CS
+            </button>
+            <span className="text-primary-foreground/30">|</span>
+            <button
+              onClick={() => i18n.changeLanguage("en")}
+              className={`px-2 py-1 rounded transition ${currentLang === "en" ? "text-primary-foreground font-semibold" : "text-primary-foreground/75 hover:text-primary-foreground/90"}`}
+              aria-label="English"
+            >
+              EN
+            </button>
+            <Button
+              variant="outline"
+              className="hidden sm:inline-flex ml-2 rounded-full border-primary-foreground/60 landing-panel-soft text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground font-semibold"
+              onClick={() => navigate("/login")}
+            >
+              {t("landing.navLogin")}
+            </Button>
+            <Button
+              className="hidden sm:inline-flex rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 font-bold"
+              onClick={() => navigate("/signup")}
+            >
+              {t("landing.navStart")}
+            </Button>
+          </div>
+        </header>
+
+        <div className="relative max-w-6xl mx-auto px-4 pt-8 md:pt-10 pb-8 md:pb-10">
+          <div className="flex flex-col md:flex-row items-center gap-6 md:gap-10">
+            {/* Leslie */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, delay: 0.2 }}
               className="flex-shrink-0 hidden md:block"
             >
-              <div className="relative">
-                {/* Soft glow behind the figure */}
-                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-accent-gradient rounded-full blur-3xl opacity-30 animate-pulse pointer-events-none" />
-                <div className="absolute inset-x-8 bottom-2 h-6 bg-navy/40 blur-xl rounded-full pointer-events-none" />
-                <img
-                  src={leslieFullBody}
-                  alt="Leslie AI Assistant"
-                  width={1080}
-                  height={1920}
-                  className="relative w-56 md:w-72 lg:w-80 h-auto drop-shadow-2xl select-none"
-                  draggable={false}
-                />
-                <div className="absolute top-2 right-2 md:top-4 md:right-4 bg-accent-gradient rounded-full p-2 shadow-lg">
-                  <Sparkles className="w-5 h-5 text-accent-foreground" />
-                </div>
-              </div>
+              <img
+                src={leslieFullBody}
+                alt="Leslie AI"
+                width={768}
+                height={1376}
+                className="relative w-52 lg:w-64 h-auto drop-shadow-2xl select-none"
+                draggable={false}
+              />
             </motion.div>
+            <div className="flex-shrink-0 md:hidden">
+              <LeslieAvatar shape="circle" className="w-32 h-32 ring-4 ring-primary-foreground/20 shadow-2xl" />
+            </div>
 
-            {/* Mobile: circular portrait */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="flex-shrink-0 md:hidden"
-            >
-              <div className="relative">
-                <div className="absolute inset-0 bg-accent-gradient rounded-full blur-2xl opacity-30 animate-pulse pointer-events-none" />
-                <LeslieAvatar shape="circle" className="relative w-40 h-40 ring-4 ring-primary-foreground/20 shadow-2xl" />
-                <div className="absolute top-1 right-1 bg-accent-gradient rounded-full p-2 shadow-lg">
-                  <Sparkles className="w-4 h-4 text-accent-foreground" />
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Text content */}
+            {/* Text + search */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7 }}
               className="text-center md:text-left flex-1 min-w-0 landing-hero__text"
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full landing-panel-soft border border-primary-foreground/10 text-primary-foreground/90 text-sm mb-3">
-                <Sparkles className="w-4 h-4 text-red-accent" />
-                {t("landing.badge")}
+              <div className="inline-flex items-center px-4 py-1.5 rounded-full landing-panel-soft border border-primary-foreground/60 text-primary-foreground text-sm mb-4">
+                {t("landing.heroBadge")}
               </div>
 
-              <h1 className="font-display text-3xl md:text-5xl font-bold text-primary-foreground leading-tight mb-3">
-                {t("landing.hiIm")} <span className="text-gradient-accent">Leslie</span>
-                <span className="block text-2xl md:text-3xl text-primary-foreground/80">
-                  {t("landing.tagline")}
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-primary-foreground leading-tight mb-4">
+                {t("landing.heroTitle1")}{" "}
+                <span className="md:block">
+                  {t("landing.heroTitle2")}{" "}
+                  <span className="landing-accent-word">{t("landing.heroTitleAccent")}</span>
                 </span>
               </h1>
 
-              <p className="text-base md:text-lg text-primary-foreground/90 max-w-xl mb-4">
-                {t("landing.intro")}
+              <p className="text-base md:text-lg text-primary-foreground max-w-xl mx-auto md:mx-0 mb-5">
+                {t("landing.heroIntro")}
               </p>
 
-              {/* Stats hierarchy */}
-              <div className="mb-4">
-                <div className="rounded-2xl landing-panel border p-4 md:p-5">
-                  <div className={`grid items-center gap-4 text-center ${showNewestJobs(stats) ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-                  <div>
-                    <div className="font-display font-bold text-gradient-accent text-5xl md:text-6xl leading-none">
-                      <CountUp value={jobCount} locale={numberLocale} />
-                    </div>
-                    <div className="mt-1 text-primary-foreground/70 text-sm md:text-base">
-                      {t("landing.activeJobsLabel")}
-                    </div>
-                    {qualityCount != null && jobCount != null && qualityCount < jobCount && (
-                      <div className="mt-1 text-primary-foreground/75 text-xs md:text-sm">
-                        {t("landing.qualitySubtitle", { count: qualityCount })}
-                      </div>
-                    )}
-                  </div>
-                  {showNewestJobs(stats) && (
-                    <div data-testid="newest-jobs-counter" className="min-w-0">
-                      <div className="font-display font-bold text-gradient-accent text-3xl md:text-4xl leading-none whitespace-nowrap">
-                        +{stats.jobs_today?.toLocaleString(numberLocale)}
-                      </div>
-                      <div className="mt-1 text-primary-foreground/70 text-sm md:text-base">
-                        {t("landing.newJobsLast24Hours")}
-                      </div>
-                    </div>
-                  )}
-                  </div>
-                  <div className="mt-4 pt-4 border-t border-primary-foreground/10 grid grid-cols-2 gap-3 text-center">
-                    <div>
-                      <div className="text-2xl md:text-3xl font-display font-semibold text-primary-foreground">
-                        🏢 <CountUp value={companies} locale={numberLocale} />
-                      </div>
-                      <div className="text-[11px] md:text-xs text-primary-foreground/60 mt-1">
-                        {t("landing.employersLabel")}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-2xl md:text-3xl font-display font-semibold text-primary-foreground">
-                        🌍 <CountUp value={countries} locale={numberLocale} />
-                      </div>
-                      <div className="text-[11px] md:text-xs text-primary-foreground/60 mt-1">
-                        {t("landing.countriesLabel")}
-                      </div>
-                    </div>
-                  </div>
-                  {updatedCaption && (
-                    <div className="mt-4 text-[11px] text-primary-foreground/65 text-center">
-                      {updatedCaption}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
-                <Button
-                  size="lg"
-                  className="bg-accent-gradient text-accent-foreground hover:opacity-90 text-[19px] font-bold px-11 py-6 h-auto"
-                  onClick={() => navigate("/signup")}
-                >
-                  {t("landing.ctaCreate")}
-                  <ArrowRight className="w-6 h-6 ml-2" />
+              <form
+                id="search"
+                role="search"
+                onSubmit={submitSearch}
+                className="landing-search flex items-center gap-2 rounded-full p-1.5 pl-4 max-w-xl mx-auto md:mx-0 scroll-mt-24"
+              >
+                <Search className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  maxLength={120}
+                  placeholder={t("landing.searchPlaceholder")}
+                  aria-label={t("landing.searchPlaceholder")}
+                  className="flex-1 min-w-0 bg-transparent py-2 text-base outline-none placeholder:text-navy/70"
+                />
+                <Button type="submit" className="rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 font-bold px-4 sm:px-6 shrink-0">
+                  <Search className="w-4 h-4 sm:mr-2" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t("landing.searchBtn")}</span>
+                  <span className="sr-only sm:hidden">{t("landing.searchBtn")}</span>
                 </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-primary-foreground/50 landing-panel-soft text-primary-foreground hover:bg-primary-foreground/20 text-[19px] font-bold px-11 py-6 h-auto"
-                  onClick={() => navigate("/login")}
-                >
-                  {t("landing.ctaLogin")}
+              </form>
+
+              <div className="mt-4 flex flex-col gap-3 sm:hidden">
+                <Button size="lg" className="rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 font-bold" onClick={() => navigate("/signup")}>
+                  {t("landing.navStart")}
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+                <Button size="lg" variant="outline" className="rounded-full border-primary-foreground/60 landing-panel-soft text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground font-bold" onClick={() => navigate("/login")}>
+                  {t("landing.navLogin")}
                 </Button>
               </div>
             </motion.div>
+          </div>
+
+          {/* Market statistics — live figures from the server snapshot */}
+          <div className="relative mt-6 rounded-2xl landing-panel border px-4 py-4 md:px-6" data-testid="landing-stats">
+            <dl className="grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-4 text-center lg:text-left lg:divide-x lg:divide-primary-foreground/15">
+              <div className="lg:pr-4">
+                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                  <CountUp value={jobCount} locale={numberLocale} />
+                </dd>
+                <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.statsActive")}</dt>
+                {qualityCount != null && jobCount != null && qualityCount < jobCount && (
+                  <div className="mt-0.5 text-primary-foreground/75 text-xs">{t("landing.qualitySubtitle", { count: qualityCount })}</div>
+                )}
+              </div>
+              {showNewestJobs(stats) && (
+                <div data-testid="newest-jobs-counter" className="lg:px-4 min-w-0">
+                  <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none whitespace-nowrap">
+                    +{stats.jobs_today?.toLocaleString(numberLocale)}
+                  </dd>
+                  <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.newJobsLast24Hours")}</dt>
+                </div>
+              )}
+              <div className="lg:px-4">
+                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                  <CountUp value={countries} locale={numberLocale} />
+                </dd>
+                <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.countriesLabel")}</dt>
+              </div>
+              <div className="lg:px-4">
+                <dd className="font-display font-bold text-primary-foreground text-3xl md:text-4xl leading-none">
+                  <CountUp value={companies} locale={numberLocale} />
+                </dd>
+                <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.employersLabel")}</dt>
+              </div>
+              {updatedCaption && (
+                <div className="col-span-2 lg:col-span-1 lg:pl-4 flex items-center justify-center lg:justify-start gap-2 text-sm text-primary-foreground/85">
+                  <span className="w-2.5 h-2.5 rounded-full bg-primary-foreground shrink-0" aria-hidden="true" />
+                  {updatedCaption}
+                </div>
+              )}
+            </dl>
           </div>
         </div>
       </section>
 
       {/* Jak to funguje — 3 steps */}
-      <section className="py-20 bg-background">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-14">
+      <section id="how" className="py-16 md:py-20 bg-background scroll-mt-6">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-10">
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
               {t("landing.howTitle")}
             </h2>
@@ -324,7 +345,7 @@ const Index = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="glass-card-elevated rounded-xl p-7 relative"
+                className="landing-card p-7 relative"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <span className="font-display font-bold text-lg leading-none w-9 h-9 rounded-full bg-accent-gradient text-accent-foreground flex items-center justify-center shrink-0">
@@ -337,10 +358,69 @@ const Index = () => {
                 <h3 className="font-display font-semibold text-foreground mb-2 text-lg">
                   {s.title}
                 </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+                <p className="text-sm text-foreground/90 leading-relaxed">{s.desc}</p>
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Preview cards: features that open after registration. No figures are shown here. */}
+      <section id="chance" className="pb-16 md:pb-20 bg-background scroll-mt-6">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="landing-card overflow-hidden flex flex-col" data-testid="preview-chance">
+              <div className="bg-navy-gradient text-primary-foreground px-6 py-5 flex items-center gap-4">
+                <BarChart3 className="w-10 h-10 shrink-0" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display text-2xl font-bold">{t("landing.chanceTitle")}</h2>
+                  <p className="text-primary-foreground/90">{t("landing.chanceSub")}</p>
+                </div>
+              </div>
+              <div className="p-6 flex flex-col gap-4 flex-1">
+                <p className="text-foreground/90">{t("landing.chanceDesc")}</p>
+                <Link to="/signup" className="mt-auto font-bold text-red-accent hover:underline underline-offset-4 inline-flex items-center gap-1">
+                  {t("landing.chanceLink")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+            <div className="landing-card p-6 flex flex-col gap-4" data-testid="preview-plan">
+              <h2 className="font-display text-2xl font-bold text-foreground flex items-center gap-3">
+                <TrendingUp className="w-7 h-7 text-red-accent shrink-0" aria-hidden="true" />
+                {t("landing.planTitle")}
+              </h2>
+              <p className="text-foreground/90">{t("landing.planDesc")}</p>
+              <Button asChild className="mt-auto rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 font-bold">
+                <Link to="/signup">{t("landing.planBtn")}</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="text-center mt-14 mb-8">
+            <p className="text-red-accent font-bold mb-1">{t("landing.guideKicker")}</p>
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">{t("landing.guideTitle")}</h2>
+            <p className="text-foreground/90 max-w-xl mx-auto">{t("landing.guideSub")}</p>
+          </div>
+          <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="preview-guides">
+            {guides.map((g) => (
+              <li key={g.name} className={`landing-card p-4 flex flex-col gap-3 ${g.main ? "ring-2 ring-red-accent" : ""}`}>
+                {g.main ? (
+                  <LeslieAvatar shape="circle" className="w-20 h-20 mx-auto" />
+                ) : (
+                  <div className="w-20 h-20 mx-auto rounded-full bg-background border border-border flex items-center justify-center font-display text-3xl font-bold text-foreground" aria-hidden="true">
+                    {g.name[0]}
+                  </div>
+                )}
+                <div>
+                  <h3 className="font-display text-xl font-bold text-foreground">{g.name}</h3>
+                  <p className="text-sm text-foreground/90">{g.role}</p>
+                </div>
+                <span className={`mt-auto self-start text-xs font-bold px-2.5 py-1 rounded-full ${g.main ? "bg-accent-gradient text-accent-foreground" : "bg-background text-foreground border border-border"}`}>
+                  {g.main ? t("landing.guideMain") : t("landing.guideSoon")}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -359,9 +439,10 @@ const Index = () => {
       )}
 
       {/* Features */}
-      <section className="py-20 bg-background">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="text-center mb-14">
+      <section className="pb-16 md:pb-20 bg-background">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-10">
+            <p className="text-red-accent font-bold mb-1">{t("landing.featuresKicker")}</p>
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
               {t("landing.featuresTitle")}
             </h2>
@@ -370,7 +451,7 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {features.map((f, i) => (
               <motion.div
                 key={f.title}
@@ -378,13 +459,13 @@ const Index = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="glass-card-elevated rounded-xl p-6 text-center group"
+                className="landing-card p-5 flex items-start gap-4"
               >
-                <div className="w-12 h-12 rounded-xl bg-accent-gradient flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-                  <f.icon className="w-6 h-6 text-accent-foreground" />
+                <f.icon className="w-9 h-9 text-red-accent shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <h3 className="font-display font-bold text-foreground mb-1">{f.title}</h3>
+                  <p className="text-sm text-foreground/90">{f.desc}</p>
                 </div>
-                <h3 className="font-display font-semibold text-foreground mb-2">{f.title}</h3>
-                <p className="text-sm text-muted-foreground">{f.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -392,8 +473,8 @@ const Index = () => {
       </section>
 
       {/* CTA */}
-      <section className="py-20 bg-navy-gradient">
-        <div className="max-w-3xl mx-auto px-4 text-center">
+      <section className="px-4 pb-16 bg-background">
+        <div className="max-w-6xl mx-auto rounded-3xl bg-navy-gradient px-6 py-14 text-center shadow-xl">
           <LeslieAvatar
             shape="circle"
             className="w-20 h-20 mx-auto mb-6 border-2 border-primary-foreground/20 block"
@@ -401,12 +482,12 @@ const Index = () => {
           <h2 className="font-display text-3xl md:text-4xl font-bold text-primary-foreground mb-4">
             {t("landing.ctaReadyTitle")}
           </h2>
-          <p className="text-primary-foreground/60 text-lg mb-8">
+          <p className="text-primary-foreground/85 text-lg mb-8">
             {t("landing.ctaReadySub")}
           </p>
           <Button
             size="lg"
-            className="bg-accent-gradient text-accent-foreground hover:opacity-90 text-[19px] font-bold px-10"
+            className="rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 text-[19px] font-bold px-10"
             onClick={() => navigate("/signup")}
           >
             {t("landing.ctaReadyBtn")}
@@ -416,8 +497,8 @@ const Index = () => {
       </section>
 
       {/* Pro firmy — vstup do existujícího firemního účtu (/for-employers) */}
-      <section className="py-14 bg-card border-t border-border">
-        <div className="max-w-3xl mx-auto px-4 text-center">
+      <section className="px-4 pb-16 bg-background">
+        <div className="max-w-3xl mx-auto landing-card px-6 py-10 text-center">
           <p className="text-red-accent font-semibold uppercase tracking-wider text-xs mb-3">
             {t("landing.employerSectionKicker")}
           </p>
@@ -439,7 +520,7 @@ const Index = () => {
           <Button
             asChild
             size="lg"
-            className="bg-accent-gradient text-accent-foreground hover:opacity-90 text-[19px] font-bold px-10"
+            className="rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 text-[19px] font-bold px-10"
           >
             <Link to="/for-employers" data-testid="employer-cta">
               {t("landing.employerSectionBtn")}
@@ -452,12 +533,7 @@ const Index = () => {
       {/* Footer */}
       <footer className="bg-card border-t border-border py-8">
         <div className="max-w-3xl mx-auto px-4 text-center space-y-3">
-          <div className="inline-flex items-center gap-2 justify-center">
-            <div className="w-7 h-7 rounded-lg bg-accent-gradient flex items-center justify-center">
-              <Bot className="w-3.5 h-3.5 text-accent-foreground" />
-            </div>
-            <span className="font-display font-bold text-foreground">Leslie AI</span>
-          </div>
+          <img src={logoAsset.url} alt="Leslie AI by Norgejobs – Beyond Borders" width={900} height={271} loading="lazy" className="h-12 w-auto mx-auto landing-logo-plate" />
           <p className="text-xs text-muted-foreground leading-relaxed">
             {t("landing.footerBetaNote")}
           </p>

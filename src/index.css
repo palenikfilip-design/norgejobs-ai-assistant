@@ -429,3 +429,26 @@
 .landing-hero .text-gradient-accent { background: none; -webkit-text-fill-color: currentColor; color: hsl(var(--landscape-text)); }
 .landing-hero h1 .text-gradient-accent { text-decoration: underline; text-decoration-color: hsl(var(--red-accent)); text-underline-offset: 0.15em; }
 [data-vaul-drawer-wrapper] { background-color: hsl(var(--navy)); }
+
+/* Landing page (Phase V1): white rounded cards, search pill and the accented headline word.
+   Red text on the navy photo overlay cannot reach AA, so the accent is a red underline under light text. */
+.landing-card {
+  background: hsl(var(--brand-white));
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-elevated);
+}
+.landing-search {
+  background: hsl(var(--brand-white));
+  color: hsl(var(--brand-navy));
+  box-shadow: var(--shadow-2xl);
+}
+.landing-search:focus-within { outline: 3px solid hsl(var(--brand-white) / 0.7); outline-offset: 2px; }
+.landing-accent-word {
+  text-decoration: underline;
+  text-decoration-color: hsl(var(--red-accent));
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.16em;
+}
+/* The approved logo is drawn for a white ground: it sits on a white plate, unchanged. */
+.landing-logo-plate { display: inline-block; background: hsl(var(--brand-white)); border-radius: 0.875rem; padding: 0.3rem 0.6rem; }
