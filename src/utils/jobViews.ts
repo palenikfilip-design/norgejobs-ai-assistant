@@ -21,8 +21,9 @@ export const formatViews = (n: number): string => {
 };
 
 /**
- * Register a view for the given job URL. Atomic + deduped at the DB level
- * (1 user = 1 view per UTC day per URL). Returns the new total view_count.
+ * Register a view for the given job URL. The server counts it only for an offer the
+ * user opened today, once per user, offer and day. Returns the offer's view count,
+ * or 0 when nothing may be shown.
  */
 export async function registerJobView(url: string): Promise<number> {
   if (!url) return 0;

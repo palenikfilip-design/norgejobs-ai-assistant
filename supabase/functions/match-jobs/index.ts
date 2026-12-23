@@ -6,6 +6,7 @@ import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
 import { requireUserOrSystem, getSignedInUser, isSystemCaller } from "../_shared/auth.ts";
+import { countryListUnusable, safeCountryList } from "../_shared/countries.ts";
 import {
   classifyJobSkill,
   getJobSkillClass,
@@ -106,13 +107,12 @@ async function fetchCandidates(
     q = q.in("data_completeness", ["complete", "partial"]);
   }
 
-  const countries: string[] = Array.isArray(preset?.preferred_countries)
-    ? preset.preferred_countries.filter((c: unknown) => typeof c === "string" && c.length > 0)
-    : [];
+  // Only validated plain names reach the filter text (see _shared/countries.ts).
+  const countries: string[] = safeCountryList(preset?.preferred_countries);
   if (countries.length > 0) {
     // Allow exact country match OR "Multiple" / "Remote" buckets
     const orParts = [
-      `country.in.(${countries.map((c) => `"${c.replace(/"/g, "")}"`).join(",")})`,
+      `country.in.(${countries.map((c) => `"${c}"`).join(",")})`,
       `country.eq.Multiple`,
       `country.ilike.%Remote%`,
     ];
@@ -257,7 +257,8 @@ Deno.serve(aiLimited("match", corsHeaders, async (req) => {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
     const body = await req.json().catch(() => ({}));
-    const { avatar, preset } = body;
+    const avatar = body?.avatar;
+    const rawPreset = body?.preset;
     // Matches are always stored for a verified user: the signed-in caller, or the
     // user the scheduler names. They are never returned to the caller.
     const system = await isSystemCaller(req);
@@ -279,18 +280,23 @@ Deno.serve(aiLimited("match", corsHeaders, async (req) => {
       });
     }
 
+    // The country list is checked here, on the server, before anything is searched. A list
+    // that was sent but holds no usable country is refused instead of searching everywhere.
+    const avatarIn = avatar as Record<string, unknown>;
+    const avatarCountryInput = Array.isArray(avatarIn.target_countries) ? avatarIn.target_countries : avatarIn.preferred_countries;
+    if (countryListUnusable(rawPreset?.preferred_countries) || countryListUnusable(avatarCountryInput)) {
+      return new Response(JSON.stringify({ error: "invalid_countries" }), { status: 400, headers: unusedHeaders });
+    }
+    const preset = rawPreset && typeof rawPreset === "object" && !Array.isArray(rawPreset)
+      ? { ...rawPreset, preferred_countries: safeCountryList(rawPreset.preferred_countries) }
+      : null;
+
     // Guard against fully-unconstrained searches that would scan the whole
     // 23k-job universe and time out. Require AT LEAST one country or one
     // job-type signal on either the preset or the avatar.
-    const presetCountries: string[] = Array.isArray(preset?.preferred_countries)
-      ? preset.preferred_countries.filter((c: unknown) => typeof c === "string" && c.trim().length > 0)
-      : [];
+    const presetCountries: string[] = preset?.preferred_countries ?? [];
     const avatarObj = avatar as Record<string, unknown>;
-    const avatarCountries: string[] = Array.isArray(avatarObj.target_countries)
-      ? (avatarObj.target_countries as unknown[]).filter((c): c is string => typeof c === "string" && c.trim().length > 0)
-      : Array.isArray(avatarObj.preferred_countries)
-        ? (avatarObj.preferred_countries as unknown[]).filter((c): c is string => typeof c === "string" && c.trim().length > 0)
-        : [];
+    const avatarCountries: string[] = safeCountryList(avatarCountryInput);
     const avatarCategories: string[] = Array.isArray(avatarObj.job_categories)
       ? (avatarObj.job_categories as unknown[]).filter((c): c is string => typeof c === "string" && c.trim().length > 0)
       : [];

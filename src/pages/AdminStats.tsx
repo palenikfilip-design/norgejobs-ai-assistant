@@ -123,7 +123,7 @@ async function loadStats(): Promise<StatsBundle> {
     profilesRes,
     jobs24hRes,
   ] = await Promise.all([
-    supabase.from("profiles").select("user_id", { count: "exact", head: true }),
+    supabase.rpc("admin_signup_stats"),
     supabase
       .from("user_job_interactions")
       .select("user_id, created_at")
@@ -161,7 +161,7 @@ async function loadStats(): Promise<StatsBundle> {
   ]);
 
   // Overview
-  const totalUsers = usersRes.count ?? 0;
+  const totalUsers = Number((usersRes.data as { total?: number } | null)?.total ?? 0);
   const activeFromInt = new Set(
     ((activeIntRes.data as Array<{ user_id: string }> | null) ?? []).map((r) => r.user_id),
   );

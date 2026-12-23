@@ -164,12 +164,10 @@ export default function Admin() {
           dauRes,
           sourcesRes,
           clicksRes,
-          signupsTodayRes,
-          signupsWeekRes,
-          cohortRes,
         ] = await Promise.all([
-          // Total registered users
-          supabase.from("profiles").select("user_id", { count: "exact", head: true }),
+          // Registered users, today's and this week's signups and the retention cohort:
+          // one admin-only server call based on the account creation time the auth system keeps.
+          supabase.rpc("admin_signup_stats"),
           // Total jobs (public_jobs has no is_active column — count all rows)
           supabase.from("public_jobs").select("id", { count: "exact", head: true }),
           // DAU last 30d — pull recent rows and bucket client-side
@@ -189,28 +187,12 @@ export default function Admin() {
             .select("source_url, title, source_portal, clicked_at")
             .not("clicked_at", "is", null)
             .limit(50000),
-          // Signups today
-          supabase
-            .from("profiles")
-            .select("user_id", { count: "exact", head: true })
-            .gte("created_at", today0.toISOString()),
-          // Signups in the last 7 days
-          supabase
-            .from("profiles")
-            .select("user_id", { count: "exact", head: true })
-            .gte("created_at", day7Ago.toISOString()),
-          // 7-day retention cohort: users who signed up 7-14 days ago
-          supabase
-            .from("profiles")
-            .select("user_id, created_at")
-            .gte("created_at", day14Ago.toISOString())
-            .lt("created_at", day7Ago.toISOString())
-            .limit(50000),
         ]);
 
         if (cancelled) return;
 
-        const totalUsers = usersRes.count ?? 0;
+        const signups = (usersRes.data ?? {}) as { total?: number; today?: number; week?: number; cohort?: Array<{ user_id: string; created_at: string }> };
+        const totalUsers = signups.total ?? 0;
         const totalJobs = jobsRes.count ?? 0;
 
         // DAU buckets
@@ -262,7 +244,7 @@ export default function Admin() {
         // 7-day retention: of users created 7-14 days ago, how many have any
         // cached_match created at least 7 days after signup?
         type CohortRow = { user_id: string; created_at: string };
-        const cohort = ((cohortRes.data as CohortRow[] | null) ?? []);
+        const cohort = ((signups.cohort as CohortRow[] | undefined) ?? []);
         let activeAfter7 = 0;
         if (cohort.length > 0) {
           const ids = cohort.map((c) => c.user_id);
@@ -297,8 +279,8 @@ export default function Admin() {
           dau,
           sources,
           topClicked,
-          signupsToday: signupsTodayRes.count ?? 0,
-          signupsThisWeek: signupsWeekRes.count ?? 0,
+          signupsToday: signups.today ?? 0,
+          signupsThisWeek: signups.week ?? 0,
           retention7d,
         });
       } catch (e) {

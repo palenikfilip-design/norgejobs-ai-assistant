@@ -1,6 +1,7 @@
 import { aiLimited } from "../_shared/aiLimitedHandler.ts";
 import { buildHistory, newestUserMessage, safeFirstName, userFactsMessage } from "../_shared/chatHistory.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
+import { safeCountryList } from "../_shared/countries.ts";
 // Leslie — preset-building catalog search assistant.
 // Strict rules: never recommend external sites, converge to a preset+jobs fast.
 
@@ -392,7 +393,7 @@ async function getActivePresetSkillLevel(userId: string): Promise<string | null>
 }
 
 async function runSearch(args: Record<string, unknown>, userId: string) {
-  const rawCountries = Array.isArray(args.countries) ? (args.countries as string[]).filter(Boolean) : [];
+  const rawCountries = safeCountryList(args.countries);
   const countries = expandCountriesWithRegions(rawCountries);
   // Accept either a single `category` or a `categories` array.
   const rawCats: string[] = [];
@@ -517,7 +518,7 @@ async function runSearch(args: Record<string, unknown>, userId: string) {
 async function runCreatePreset(userId: string, args: Record<string, unknown>, conversationId: string | null) {
   const svc = getServiceSupabase();
   const name = typeof args.name === "string" && args.name ? args.name : "Nové hledání";
-  const countries = Array.isArray(args.countries) ? (args.countries as string[]) : [];
+  const countries = safeCountryList(args.countries);
   const salaryMinEur = typeof args.salary_min_eur === "number" ? args.salary_min_eur : 0;
   const seasonal = typeof args.seasonal === "string" ? args.seasonal : "any";
   const rawSkill = typeof args.skill_level === "string" ? args.skill_level.toLowerCase().trim() : "";

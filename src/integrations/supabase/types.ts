@@ -2397,6 +2397,7 @@ export type Database = {
     }
     Functions: {
       admin_set_ai_daily_limit: { Args: { _limit: number }; Returns: number }
+      admin_signup_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       ai_budget_increment: { Args: { _cost: number }; Returns: undefined }
       ai_budget_remaining_today: {
         Args: Record<PropertyKey, never>
