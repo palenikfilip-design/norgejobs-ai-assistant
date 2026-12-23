@@ -8,16 +8,15 @@ import { useToast } from "@/hooks/use-toast";
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus } from "@/lib/employerJobs";
 
 type Row = { id: string; method: string; status: string; created_at: string; employer_job_id: string;
-  employer_jobs: { title: string } | null; companies: { name: string; slug: string } | null };
+  title: string | null; company_name: string | null; company_slug: string | null };
 
 const Applications = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [rows, setRows] = useState<Row[] | null>(null);
   const load = async () => {
-    const { data } = await supabase.from("job_applications")
-      .select("id, method, status, created_at, employer_job_id, employer_jobs(title), companies(name, slug)")
-      .order("created_at", { ascending: false });
+    // Offer title and company come from the server together with the user's own applications.
+    const { data } = await supabase.rpc("get_my_applications");
     setRows((data as unknown as Row[]) ?? []);
   };
   useEffect(() => {
@@ -41,8 +40,10 @@ const Applications = () => {
         {rows.map((r) => (
           <div key={r.id} className="glass-card-elevated rounded-xl p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[12rem]">
-              <Link to={`/company/${r.companies?.slug}?job=${r.employer_job_id}`} className="font-semibold hover:underline">{r.employer_jobs?.title ?? "Nabídka"}</Link>
-              <div className="text-sm text-muted-foreground">{r.companies?.name} · {r.method === "cv" ? "s životopisem" : "zpráva"} · {new Date(r.created_at).toLocaleDateString("cs-CZ")}</div>
+              {r.company_slug
+                ? <Link to={`/company/${r.company_slug}?job=${r.employer_job_id}`} className="font-semibold hover:underline">{r.title ?? "Nabídka"}</Link>
+                : <span className="font-semibold">{r.title ?? "Nabídka"}</span>}
+              <div className="text-sm text-muted-foreground">{r.company_name ? `${r.company_name} · ` : ""}{r.method === "cv" ? "s životopisem" : "zpráva"} · {new Date(r.created_at).toLocaleDateString("cs-CZ")}</div>
             </div>
             <Badge variant={r.status === "shortlisted" ? "default" : "outline"}>{APPLICATION_STATUS_LABELS[r.status as ApplicationStatus]}</Badge>
             <Button size="sm" variant="ghost" onClick={() => withdraw(r.id)}>Stáhnout</Button>

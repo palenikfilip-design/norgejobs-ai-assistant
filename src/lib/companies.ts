@@ -11,7 +11,7 @@ export function slugify(s: string) {
 export async function resolveLogoUrl(logo: string | null | undefined): Promise<string | null> {
   if (!logo) return null;
   if (/^https?:\/\//.test(logo)) return logo;
-  const { data } = await supabase.storage.from("company-logos").createSignedUrl(logo, 60 * 60 * 24);
+  const { data } = await supabase.storage.from("company-logos").createSignedUrl(logo, 300);
   return data?.signedUrl ?? null;
 }
 

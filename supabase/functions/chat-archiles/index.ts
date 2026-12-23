@@ -5,6 +5,8 @@ import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
 import { requireAdmin } from "../_shared/auth.ts";
+import { buildHistory, newestUserMessage } from "../_shared/chatHistory.ts";
+import { EXPLAIN_COLS, UUID_RE, WHITELIST_COLS, WHITELIST_OPS, safeFilterValue, safeSelect } from "./catalogFields.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,12 +35,6 @@ When suggesting actions, ALWAYS present them as recommendations and wait for adm
 When you don't know something, say so. Better than guessing.
 Use tools to fetch fresh data — do not invent numbers.`;
 
-const WHITELIST_COLS = new Set([
-  "title", "company", "country", "source_portal", "trust_score", "data_completeness",
-  "needs_review", "is_active", "enriched_at", "salary_normalized_eur",
-  "expat_openness", "skill_level", "category", "archiles_confidence",
-]);
-const WHITELIST_OPS = new Set(["eq", "neq", "gt", "gte", "lt", "lte", "in", "is"]);
 
 const TOOLS = [
   {
@@ -111,13 +107,14 @@ async function runTool(name: string, args: any, admin: any) {
   try {
     if (name === "query_catalog") {
       const filters = Array.isArray(args.filters) ? args.filters : [];
-      const select = typeof args.select === "string" ? args.select : "id,title,company,country,source_portal,trust_score";
-      const limit = Math.min(Number(args.limit ?? 20), 100);
+      const select = safeSelect(args.select);
+      const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 20)) || 20, 1), 100);
       let q = admin.from("public_jobs").select(select, { count: "exact" });
       for (const f of filters) {
         if (!WHITELIST_COLS.has(f.column) || !WHITELIST_OPS.has(f.op)) {
-          return { error: `Column or operator not allowed: ${f.column} ${f.op}` };
+          return { error: "Column or operator not allowed" };
         }
+        if (!safeFilterValue(f.op, f.value)) return { error: "Filter value not allowed" };
         // @ts-ignore dynamic
         q = q[f.op](f.column, f.value);
       }
@@ -132,6 +129,7 @@ async function runTool(name: string, args: any, admin: any) {
     }
     if (name === "analyze_source_health") {
       const id = args.source_id;
+      if (typeof id !== "string" || !UUID_RE.test(id)) return { error: "source not found" };
       const { data: src } = await admin.from("job_sources").select("*").eq("id", id).maybeSingle();
       if (!src) return { error: "source not found" };
       const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
@@ -165,7 +163,8 @@ async function runTool(name: string, args: any, admin: any) {
       return { groups: dups };
     }
     if (name === "explain_decision") {
-      const { data: job } = await admin.from("public_jobs").select("*").eq("id", args.job_id).maybeSingle();
+      if (typeof args.job_id !== "string" || !UUID_RE.test(args.job_id)) return { error: "job not found" };
+      const { data: job } = await admin.from("public_jobs").select(EXPLAIN_COLS).eq("id", args.job_id).maybeSingle();
       if (!job) return { error: "job not found" };
       const { data: dec } = await admin.from("archiles_decisions").select("*").eq("job_id", args.job_id).order("created_at", { ascending: false }).limit(5);
       return { job, decisions: dec };
@@ -201,16 +200,16 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey);
 
     const body = await req.json().catch(() => ({}));
-    const incoming = Array.isArray(body?.messages) ? body.messages : [];
-    const lastUser = [...incoming].reverse().find((m: any) => m.role === "user");
-
-    // Build OpenAI-style message list
+    // Only the newest question comes from the browser; earlier turns are read from stored history.
+    const currentText = newestUserMessage(body?.messages);
+    if (!currentText) {
+      return new Response(JSON.stringify({ error: "messages_required", message: "Zpráva chybí nebo je delší než 4000 znaků." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { data: stored } = await admin.from("archiles_chat_history").select("message_role, message_content")
+      .eq("admin_id", adminId).order("created_at", { ascending: false }).limit(20);
     const chatMessages: any[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...incoming
-        .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string")
-        .slice(-20)
-        .map((m: any) => ({ role: m.role, content: m.content })),
+      ...buildHistory([...(stored ?? [])].reverse(), currentText),
     ];
 
     // Allow up to 4 tool loops
@@ -260,13 +259,12 @@ Deno.serve(async (req) => {
       break;
     }
 
-    // Persist
-    if (lastUser) {
-      await admin.from("archiles_chat_history").insert([
-        { admin_id: adminId, message_role: "user", message_content: lastUser.content ?? "" },
-        { admin_id: adminId, message_role: "assistant", message_content: finalReply, tool_calls: toolCallsLog },
-      ]);
-    }
+    // Persist (distinct timestamps keep the question before the answer)
+    const now = Date.now();
+    await admin.from("archiles_chat_history").insert([
+      { admin_id: adminId, message_role: "user", message_content: currentText, created_at: new Date(now).toISOString() },
+      { admin_id: adminId, message_role: "assistant", message_content: finalReply, tool_calls: toolCallsLog, created_at: new Date(now + 1).toISOString() },
+    ]);
 
     return new Response(JSON.stringify({ reply: finalReply, tool_calls: toolCallsLog }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

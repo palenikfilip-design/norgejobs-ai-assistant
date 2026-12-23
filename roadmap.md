@@ -34,5 +34,7 @@
 - [x] Fáze 1B: dokončené testy (Free, zaměstnavatel, admin stránky, zrušené předplatné, plánované úlohy), nová bezpečnostní kontrola, drobné opravy, oprava smyčky požadavků na přehledu
 - [x] Fáze 1C: katalog jen přes server, 4 odemčení denně pro Free (souběh, opakování, nový den ověřeny), strop Premium, limity AI na uživatele (simulováno bez kreditů); 79 testů
 - [ ] Schválit konečné limity AI (návrh v app_limits) — čeká na majitele, Fáze 2
-- [ ] Nová hloubková kontrola nad kódem po Fázi 1C — poslední proběhla nad stavem před změnami
-- [ ] Rozhodnout o nálezu „zpráva uchazeče v e-mailu firmě" a ostatních 6 varováních — čeká na majitele
+- [x] Fáze 1D: všech 12 nálezů prověřeno jednotlivě; limity a jeden e-mail na přihlášku, e-mail firmy jen po odemčení, historie asistentů ze serveru, záznam změn rozpočtu, opravené Moje přihlášky a přehled přihlášek pro firmu; ověřeno přes server i v prohlížeči (Free, Premium, zaměstnavatel, admin)
+- [ ] Závěrečná hloubková kontrola nad kódem po Fázi 1D — spuštěna, čeká na výsledek
+- [ ] Schválit limity přihlášek (návrh v app_limits: 15/den, 5/firma/den, 2 pokusy/nabídka, 200 e-mailů/den) — čeká na majitele
+- [ ] Fáze 2 (se zapnutou AI): Leslie hledání a ukládání shod, Archiles dotazy do katalogu, doručení e-mailu firmě na skutečnou adresu, přihláška z neověřeného e-mailu

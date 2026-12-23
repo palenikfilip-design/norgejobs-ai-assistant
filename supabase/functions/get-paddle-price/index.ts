@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { gatewayFetch, type PaddleEnv } from '../_shared/paddle.ts';
 
+const ALLOWED_PRICES = new Set(["premium_monthly", "premium_yearly"]);
+
 const responseHeaders = {
   headers: {
     "Access-Control-Allow-Origin": "*",
@@ -15,7 +17,8 @@ serve(async (req) => {
   }
 
   const { priceId, environment } = await req.json().catch(() => ({}));
-  const validPrice = typeof priceId === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(priceId);
+  // Only the prices this app sells may be looked up.
+  const validPrice = typeof priceId === "string" && ALLOWED_PRICES.has(priceId);
   if (!validPrice || (environment !== "sandbox" && environment !== "live")) {
     return new Response(JSON.stringify({ error: "valid priceId and environment required" }), {
       status: 400,

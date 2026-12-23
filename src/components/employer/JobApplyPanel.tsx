@@ -14,6 +14,11 @@ const ERRORS: Record<string, string> = {
   duplicate: "Na tuto nabídku už máš přihlášku.", offer_not_open: "Nabídka už není otevřená.",
   method_not_accepted: "Firma tento způsob kontaktu nepřijímá.", cv_required: "Vyber životopis.",
   message_required: "Napiš zprávu.", cannot_apply_to_own_offer: "Na vlastní nabídku se přihlásit nejde.",
+  offer_not_unlocked: "Nabídku nejdřív otevři.",
+  note_too_long: "Zpráva je moc dlouhá, zkrať ji na 2000 znaků.", email_not_verified: "Nejdřív potvrď svůj e-mail.",
+  application_limit_offer: "Na tuto nabídku už ses přihlásil(a) vícekrát, další pokus není možný.",
+  application_limit_company: "Této firmě jsi dnes poslal(a) maximum přihlášek. Zkus to zítra.",
+  application_limit_daily: "Dnes jsi poslal(a) maximum přihlášek. Zkus to zítra.",
 };
 
 export default function JobApplyPanel({ jobId, companyName }: { jobId: string; companyName: string }) {

@@ -1,4 +1,5 @@
 import { aiLimited } from "../_shared/aiLimitedHandler.ts";
+import { buildHistory, newestUserMessage, safeFirstName, userFactsMessage } from "../_shared/chatHistory.ts";
 import { gatewayFetch, gatewayErrorResponse } from "../_shared/aiGateway.ts";
 // Leslie — preset-building catalog search assistant.
 // Strict rules: never recommend external sites, converge to a preset+jobs fast.
@@ -640,16 +641,14 @@ Deno.serve(aiLimited("chat", corsHeaders, async (req) => {
     if (!user) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const body = await req.json().catch(() => ({}));
-    const incoming: ChatMessage[] = Array.isArray(body?.messages) ? body.messages : [];
-    // Only a short plain name may reach the instructions: letters, spaces, . ' -
-    const userName: string | undefined = typeof body?.userName === "string"
-      ? (body.userName.replace(/[^\p{L}\p{M} .'-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60) || undefined)
-      : undefined;
+    // Only the newest user message is taken from the browser; earlier turns come from stored history.
+    const currentText = newestUserMessage(body?.messages);
     const conversationId: string | null = typeof body?.conversation_id === "string" ? body.conversation_id : null;
-    const ratings = Array.isArray(body?.ratings) ? body.ratings as Array<{
-      action: "like" | "dislike"; title?: string; company?: string | null; country?: string | null; category?: string | null;
-    }> : [];
-    if (incoming.length === 0) return new Response(JSON.stringify({ error: "messages_required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const short = (v: unknown) => typeof v === "string" ? v.replace(/[\r\n]+/g, " ").slice(0, 120) : null;
+    const ratings = (Array.isArray(body?.ratings) ? body.ratings as Array<Record<string, unknown>> : [])
+      .filter((r) => r?.action === "like" || r?.action === "dislike").slice(0, 20)
+      .map((r) => ({ action: r.action as "like" | "dislike", title: short(r.title), company: short(r.company), country: short(r.country), category: short(r.category) }));
+    if (!currentText) return new Response(JSON.stringify({ error: "messages_required", message: "Zpráva chybí nebo je delší než 4000 znaků." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const svc = getServiceSupabase();
 
@@ -668,18 +667,21 @@ Deno.serve(aiLimited("chat", corsHeaders, async (req) => {
     }
     if (!convId) return new Response(JSON.stringify({ error: "conversation_failed" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-    const lastUser = [...incoming].reverse().find((m) => m.role === "user");
-    if (lastUser) {
-      await svc.from("leslie_chat_history").insert({ user_id: user.id, conversation_id: convId, message_role: "user", message_content: lastUser.content });
-    }
+    await svc.from("leslie_chat_history").insert({ user_id: user.id, conversation_id: convId, message_role: "user", message_content: currentText });
 
-    const systemContent = userName ? `${SYSTEM_PROMPT}\n\nUživatel se jmenuje ${userName}.` : SYSTEM_PROMPT;
-    const cleaned = incoming
-      .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-      .slice(-20)
-      .map((m) => ({ role: m.role, content: m.content }));
-
-    const convo: ChatMessage[] = [{ role: "system", content: systemContent }, ...cleaned];
+    const [{ data: stored }, { data: profile }] = await Promise.all([
+      svc.from("leslie_chat_history").select("message_role, message_content")
+        .eq("conversation_id", convId).eq("user_id", user.id)
+        .order("created_at", { ascending: false }).limit(20),
+      svc.from("profiles").select("full_name").eq("user_id", user.id).maybeSingle(),
+    ]);
+    // Instructions stay fixed; anything about the user travels as a separate data message.
+    const facts = userFactsMessage(safeFirstName(profile?.full_name));
+    const convo: ChatMessage[] = [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...(facts ? [facts] : []),
+      ...buildHistory([...(stored ?? [])].reverse(), currentText),
+    ];
 
     if (ratings.length > 0) {
       const liked = ratings.filter((r) => r.action === "like");

@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_settings_log: {
+        Row: {
+          actor: string
+          changed_by: string | null
+          created_at: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          setting: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          setting: string
+        }
+        Update: {
+          actor?: string
+          changed_by?: string | null
+          created_at?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          setting?: string
+        }
+        Relationships: []
+      }
       ai_call_log: {
         Row: {
           created_at: string
@@ -145,6 +176,40 @@ export type Database = {
           key?: string
           updated_at?: string
           value?: number
+        }
+        Relationships: []
+      }
+      application_send_log: {
+        Row: {
+          application_id: string | null
+          company_id: string
+          created_at: string
+          employer_job_id: string
+          id: string
+          notified_at: string | null
+          send_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          company_id: string
+          created_at?: string
+          employer_job_id: string
+          id?: string
+          notified_at?: string | null
+          send_date?: string
+          user_id: string
+        }
+        Update: {
+          application_id?: string | null
+          company_id?: string
+          created_at?: string
+          employer_job_id?: string
+          id?: string
+          notified_at?: string | null
+          send_date?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -2331,6 +2396,7 @@ export type Database = {
       }
     }
     Functions: {
+      admin_set_ai_daily_limit: { Args: { _limit: number }; Returns: number }
       ai_budget_increment: { Args: { _cost: number }; Returns: undefined }
       ai_budget_remaining_today: {
         Args: Record<PropertyKey, never>
@@ -2343,6 +2409,10 @@ export type Database = {
       }
       app_today: { Args: Record<PropertyKey, never>; Returns: string }
       backfill_job_quick_facts: { Args: { _limit: number }; Returns: number }
+      claim_application_notification: {
+        Args: { _application_id: string; _user: string }
+        Returns: string
+      }
       cleanup_old_job_applications: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2376,6 +2446,7 @@ export type Database = {
       }
       get_job_cards: { Args: { p_ids: string[] }; Returns: Json }
       get_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_applications: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_matches: {
         Args: { p_limit?: number; p_offset?: number; p_preset_id?: string }
         Returns: Json

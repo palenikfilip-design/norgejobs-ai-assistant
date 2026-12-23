@@ -4,6 +4,8 @@ import { z } from "npm:zod@3";
 import { publicLogoPath } from "./access.ts";
 
 const Body = z.object({ slug: z.string().min(1).max(255).regex(/^[a-zA-Z0-9-]+$/) });
+// The link is fetched right before the image loads, so it only needs to live briefly.
+const LOGO_LINK_SECONDS = 120;
 // Intentionally public: accepts only a company slug, never an arbitrary storage path.
 Deno.serve(async (req) => {
   const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -22,7 +24,7 @@ Deno.serve(async (req) => {
     const path = publicLogoPath(data.logo_url);
     // A company may show only a file from its owner's own folder.
     if (!path || !data.user_id || !path.startsWith(`${data.user_id}/`)) return reply({ signedUrl: null });
-    const signed = await db.storage.from("company-logos").createSignedUrl(path, 900);
+    const signed = await db.storage.from("company-logos").createSignedUrl(path, LOGO_LINK_SECONDS);
     if (signed.error) return reply({ error: "Logo unavailable" }, 404);
     return reply({ signedUrl: signed.data.signedUrl });
   } catch {

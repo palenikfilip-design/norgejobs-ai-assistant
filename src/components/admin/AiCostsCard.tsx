@@ -69,13 +69,13 @@ export default function AiCostsCard() {
       return;
     }
     setSaving(true);
-    const todayStr = new Date().toISOString().slice(0, 10);
-    // Ensure row exists, then update
-    await supabase.from("ai_daily_budget").upsert(
-      { date: todayStr, daily_limit_usd: v },
-      { onConflict: "date" },
-    );
+    // One checked path on the server; every change is recorded.
+    const { error } = await supabase.rpc("admin_set_ai_daily_limit", { _limit: v });
     setSaving(false);
+    if (error) {
+      toast.error(error.message.includes("invalid_limit") ? "Limit musí být mezi 0 a 100 USD" : "Limit se nepodařilo uložit");
+      return;
+    }
     toast.success(`Denní limit nastaven na $${v.toFixed(2)}`);
     load();
   };
