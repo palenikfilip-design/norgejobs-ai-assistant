@@ -32,4 +32,7 @@
 - [ ] Fill missing minimum wages (SE, CH, AT, DK, FI, IT, ES, US, CA, other NO sectors) — waiting on owner
 - [x] Probe SkiJobs.com as a source (report only)
 - [x] Fáze 1B: dokončené testy (Free, zaměstnavatel, admin stránky, zrušené předplatné, plánované úlohy), nová bezpečnostní kontrola, drobné opravy, oprava smyčky požadavků na přehledu
-- [ ] Ochrana katalogu a denních limitů na serveru (návrh předložen) — čeká na schválení majitele; dva nálezy hloubkové kontroly zůstávají otevřené do té doby
+- [x] Fáze 1C: katalog jen přes server, 4 odemčení denně pro Free (souběh, opakování, nový den ověřeny), strop Premium, limity AI na uživatele (simulováno bez kreditů); 79 testů
+- [ ] Schválit konečné limity AI (návrh v app_limits) — čeká na majitele, Fáze 2
+- [ ] Nová hloubková kontrola nad kódem po Fázi 1C — poslední proběhla nad stavem před změnami
+- [ ] Rozhodnout o nálezu „zpráva uchazeče v e-mailu firmě" a ostatních 6 varováních — čeká na majitele
