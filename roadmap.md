@@ -51,3 +51,5 @@
 - [x] Oprava V1 podle druhého dodaného návrhu: kompaktní úvod s dodanou Leslie, fotografie všech průvodců, propojené karty a nové rozložení; ověřeno na 1280/390/320 px. Majitel potvrdil pouze úvodní stránku, podstránky beze změny.
 
 - [x] Fáze 1F: kontrolní bod 32e3de3 (výchozí e32f80d), osm cílených oprav, 6 skupin živých přístupových testů + 9 Deno + 105 běžných testů, 8 kontrol v prohlížeči, čistá základní bezpečnostní kontrola; report a selektivní návrat v docs/security a docs/rollback. Vzhled, platby, limity i pauza AI zachovány. Neopakované testy jsou výslovně uvedeny v reportu; povinný komplexní audit před spuštěním zůstává otevřený.
+
+- [x] Čtyři nová varování z auditu: datum firmy chráněné při založení i úpravě; neaktivní nabídky vyloučené z karet, odemčení i uložených výsledků včetně počtů a stránkování. Čtyři uložené živé regresní testy prošly pro Free/Premium před i po deaktivaci (16 běhů), stávající testy 105/105; bez změn vzhledu, AI, plateb a skutečných uživatelských dat.
