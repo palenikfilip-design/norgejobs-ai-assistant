@@ -15,9 +15,9 @@ export default function OfferApplications({ jobId, title }: { jobId: string; tit
   const [reveals, setReveals] = useState(0);
   const [cv, setCv] = useState<App | null>(null);
   const load = async () => {
-    const [{ data }, { count }] = await Promise.all([
+    const [{ data }, { data: count }] = await Promise.all([
       supabase.from("job_applications").select("*").eq("employer_job_id", jobId).order("created_at", { ascending: false }),
-      supabase.from("employer_job_email_reveals").select("id", { count: "exact", head: true }).eq("employer_job_id", jobId),
+      supabase.rpc("get_employer_email_reveal_count", { p_job_id: jobId }),
     ]);
     setApps(data ?? []); setReveals(count ?? 0);
   };

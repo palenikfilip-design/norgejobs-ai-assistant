@@ -1,9 +1,9 @@
 // Shared caller verification for edge functions. Every function decides who
 // may call it through one of the require* helpers below.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 type Cors = Record<string, string>;
-export interface SignedInUser { userId: string; client: ReturnType<typeof createClient> }
+export interface SignedInUser { userId: string; client: SupabaseClient<any> }
 
 const url = () => Deno.env.get("SUPABASE_URL")!;
 const serviceKey = () => Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

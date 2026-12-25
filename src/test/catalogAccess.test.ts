@@ -46,7 +46,7 @@ describe("locked job cards carry no employer, link or description", () => {
 });
 
 const db = (decision: unknown, error: unknown = null) => {
-  const rpc = vi.fn(async (fn: string) => (fn === "ai_user_begin" ? { data: decision, error } : { data: null, error: null }));
+  const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => (fn === "ai_user_reserve" ? { data: (decision as any)?.ok ? { ...(decision as object), request_id: args._request, usage_date: "2026-12-25" } : decision, error } : { data: null, error: null }));
   return { rpc };
 };
 const ok = () => Promise.resolve(new Response("{}", { status: 200 }));
@@ -63,30 +63,46 @@ describe("per-user AI limits", () => {
 
   it("refuses a second request while one is still running", async () => {
     const res = await beginAi(db({ ok: false, reason: "busy", retry_after: 40 }), "u1", "chat", {});
-    expect(res?.status).toBe(429);
-    expect((await res!.json()).error).toBe("ai_busy");
+    expect((res as Response).status).toBe(429);
+    expect((await (res as Response).json()).error).toBe("ai_busy");
   });
 
   it("fails closed when the limit cannot be checked", async () => {
     const res = await beginAi(db(null, { message: "down" }), "u1", "chat", {});
-    expect(res?.status).toBe(503);
+    expect((res as Response).status).toBe(503);
   });
 
   it("counts a successful request and gives back a failed or unused one", async () => {
     const good = db({ ok: true });
     await withAiLimit(good, "u1", "match", {}, ok);
-    expect(good.rpc).toHaveBeenLastCalledWith("ai_user_end", { _user: "u1", _kind: "match", _refund: false });
+    expect(good.rpc).toHaveBeenLastCalledWith("ai_user_release", { _user: "u1", _kind: "match", _request: expect.any(String), _day: "2026-12-25", _refund: false });
 
     const failed = db({ ok: true });
     await withAiLimit(failed, "u1", "match", {}, () => Promise.resolve(new Response("{}", { status: 403 })));
-    expect(failed.rpc).toHaveBeenLastCalledWith("ai_user_end", { _user: "u1", _kind: "match", _refund: true });
+    expect(failed.rpc).toHaveBeenLastCalledWith("ai_user_release", { _user: "u1", _kind: "match", _request: expect.any(String), _day: "2026-12-25", _refund: true });
 
     const unused = db({ ok: true });
     await withAiLimit(unused, "u1", "match", {}, () => Promise.resolve(new Response("{}", { status: 200, headers: { [AI_UNUSED_HEADER]: "1" } })));
-    expect(unused.rpc).toHaveBeenLastCalledWith("ai_user_end", { _user: "u1", _kind: "match", _refund: true });
+    expect(unused.rpc).toHaveBeenLastCalledWith("ai_user_release", { _user: "u1", _kind: "match", _request: expect.any(String), _day: "2026-12-25", _refund: true });
 
     const crashed = db({ ok: true });
     await expect(withAiLimit(crashed, "u1", "match", {}, () => Promise.reject(new Error("boom")))).rejects.toThrow("boom");
-    expect(crashed.rpc).toHaveBeenLastCalledWith("ai_user_end", { _user: "u1", _kind: "match", _refund: true });
+    expect(crashed.rpc).toHaveBeenLastCalledWith("ai_user_release", { _user: "u1", _kind: "match", _request: expect.any(String), _day: "2026-12-25", _refund: true });
+  });
+});
+
+describe("AI completion uses the reservation returned at start", () => {
+  it("fails closed on an incomplete successful reservation", async () => {
+    const rpc = vi.fn(async () => ({ data: { ok: true }, error: null }));
+    const run = vi.fn(ok);
+    const response = await withAiLimit({ rpc }, "u1", "chat", {}, run);
+    expect(response.status).toBe(503);
+    expect(run).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the start day and token when completion occurs later", async () => {
+    const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => ({ data: fn === "ai_user_reserve" ? { ok: true, request_id: args._request, usage_date: "2026-12-24" } : true, error: null }));
+    await withAiLimit({ rpc }, "u1", "chat", {}, ok);
+    expect(rpc).toHaveBeenLastCalledWith("ai_user_release", { _user: "u1", _kind: "chat", _request: rpc.mock.calls[0][1]._request, _day: "2026-12-24", _refund: false });
   });
 });

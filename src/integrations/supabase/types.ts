@@ -129,8 +129,40 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_user_reservations: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          id: string
+          kind: string
+          refunded: boolean
+          usage_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          id: string
+          kind: string
+          refunded?: boolean
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          refunded?: boolean
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_user_usage: {
         Row: {
+          active_reservation_id: string | null
           inflight_until: string | null
           kind: string
           updated_at: string
@@ -140,6 +172,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active_reservation_id?: string | null
           inflight_until?: string | null
           kind: string
           updated_at?: string
@@ -148,6 +181,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          active_reservation_id?: string | null
           inflight_until?: string | null
           kind?: string
           updated_at?: string
@@ -2408,6 +2442,20 @@ export type Database = {
         Args: { _kind: string; _refund: boolean; _user: string }
         Returns: undefined
       }
+      ai_user_release: {
+        Args: {
+          _day: string
+          _kind: string
+          _refund: boolean
+          _request: string
+          _user: string
+        }
+        Returns: boolean
+      }
+      ai_user_reserve: {
+        Args: { _kind: string; _request: string; _user: string }
+        Returns: Json
+      }
       app_today: { Args: Record<PropertyKey, never>; Returns: string }
       backfill_job_quick_facts: { Args: { _limit: number }; Returns: number }
       claim_application_notification: {
@@ -2439,6 +2487,10 @@ export type Database = {
       }
       expire_employer_jobs: {
         Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_employer_email_reveal_count: {
+        Args: { p_job_id: string }
         Returns: number
       }
       get_employer_job_contact_email: {

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireSystemOrAdmin } from "../_shared/auth.ts";
+import { safeFetch } from "../_shared/safeFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,7 +54,7 @@ async function fetchJson(url: string, init?: RequestInit) {
 }
 
 async function fetchText(url: string, init?: RequestInit) {
-  const res = await fetch(url, {
+  const res = await safeFetch(url, {
     ...init,
     headers: {
       "User-Agent":
@@ -260,7 +261,7 @@ async function adapterWpRest(emp: EmployerRow): Promise<NormalizedJob[]> {
 // www.paznaun-ischgl.com/en/crew/jobs/jobs?regions[]=ischgl (paginated, ?page=N).
 // Detail URLs: /en/crew/jobs/jobs/<slug>_job_<id>; "_job_business_<id>" are
 // employer profiles, not jobs, and are skipped.
-async function adapterHtmlIschgl(emp: EmployerRow): Promise<NormalizedJob[]> {
+export async function adapterHtmlIschgl(emp: EmployerRow): Promise<NormalizedJob[]> {
   const cfg = emp.ats_config as Record<string, unknown>;
   const listingUrl = String(cfg.listing_url ?? "https://www.paznaun-ischgl.com/en/crew/jobs/jobs?regions%5B0%5D=ischgl");
   const sourcePortal = String(cfg.source_portal ?? "html:ischgl");
@@ -272,7 +273,7 @@ async function adapterHtmlIschgl(emp: EmployerRow): Promise<NormalizedJob[]> {
   // Resolve redirects once to learn the real origin + listing path.
   let finalListing: URL;
   try {
-    const res = await fetch(listingUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; LeslieJobIngest/1.0)", Accept: "text/html" } });
+    const res = await safeFetch(listingUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; LeslieJobIngest/1.0)", Accept: "text/html" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     await res.body?.cancel().catch(() => {});
     finalListing = new URL(res.url || listingUrl);

@@ -89,3 +89,18 @@ describe("the page is loaded from the address that was checked", () => {
     expect(await res.text()).toBe("hello world");
   });
 });
+
+describe("ingestion resolves links using the final public address", () => {
+  it("preserves the final address after a legitimate redirect", async () => {
+    const net = fakeNetwork(["HTTP/1.1 302 Found\r\nLocation: https://careers.hotel.at/jobs\r\n\r\n", "HTTP/1.1 200 OK\r\n\r\n<rss/>"]);
+    const res = await safeFetch("https://hotel.at/old", {}, { resolve: publicDns, connect: net.connect });
+    expect(res.url).toBe("https://careers.hotel.at/jobs");
+    expect(await res.text()).toBe("<rss/>");
+    expect(net.connections).toHaveLength(2);
+  });
+  it("rejects redirects to non-web protocols before connecting again", async () => {
+    const net = fakeNetwork(["HTTP/1.1 302 Found\r\nLocation: file:///etc/passwd\r\n\r\n"]);
+    await expect(safeFetch("https://hotel.at/jobs", {}, { resolve: publicDns, connect: net.connect })).rejects.toThrow("protocol_not_allowed");
+    expect(net.connections).toHaveLength(1);
+  });
+});

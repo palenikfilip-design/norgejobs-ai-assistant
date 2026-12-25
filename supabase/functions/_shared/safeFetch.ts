@@ -181,7 +181,11 @@ export async function safeFetch(raw: string, init: RequestInit = {}, options: Sa
     const target = await resolvePublicTarget(current, resolve);
     const res = await pinnedGet(target, init, connect);
     const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
-    if (!location) return res;
+    if (!location) {
+      // Keep the final URL for adapters that resolve relative job links after redirects.
+      Object.defineProperty(res, "url", { value: target.url.href });
+      return res;
+    }
     current = new URL(location, target.url).toString();
   }
   throw new UnsafeUrlError("too_many_redirects");

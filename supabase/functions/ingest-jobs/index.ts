@@ -1,6 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { arbeitnowCountry } from "./arbeitnowCountry.ts";
 import { requireSystemOrAdmin } from "../_shared/auth.ts";
+import { safeFetch } from "../_shared/safeFetch.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,10 +46,10 @@ interface JobSource {
   _origin_table?: "job_sources" | "employer_sources";
 }
 
-interface NormalizedJob {
+interface NormalizedJob extends Record<string, unknown> {
   external_id: string | null;
   source_portal: string;
-  source_id: string;
+  source_id: string | null;
   title: string;
   company: string | null;
   description: string | null;
@@ -160,7 +161,7 @@ function parseMultiLocation(location: string | null, defaultCountry: string | nu
 }
 
 async function getExistingUrls(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<any>,
   urls: string[],
 ): Promise<Set<string>> {
   const out = new Set<string>();
@@ -194,7 +195,7 @@ async function fetchJson(url: string, init?: RequestInit) {
 }
 
 async function fetchText(url: string, init?: RequestInit) {
-  const res = await fetch(url, init);
+  const res = await safeFetch(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
   return res.text();
 }
@@ -462,7 +463,7 @@ async function adapterPersonio(s: JobSource): Promise<NormalizedJob[]> {
   }).filter((j) => j.title && j.url);
 }
 
-async function adapterRssFeed(s: JobSource): Promise<NormalizedJob[]> {
+export async function adapterRssFeed(s: JobSource): Promise<NormalizedJob[]> {
   const url = String(s.config.url ?? "");
   if (!url) throw new Error("rss_feed: missing config.url");
   const xml = await fetchText(url);
@@ -1250,7 +1251,7 @@ async function enrichNewJobs(
   }
 }
 
-async function runSource(supabase: ReturnType<typeof createClient>, s: JobSource) {
+async function runSource(supabase: SupabaseClient<any>, s: JobSource) {
   const started = Date.now();
   try {
     const adapter = ADAPTERS[s.source_type];
