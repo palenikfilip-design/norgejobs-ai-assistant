@@ -59,4 +59,4 @@
 - [x] Fáze 1H-C (26. 12. 2026): Zod ve třech serverových funkcích připnut na 4.6.6 (tři samostatné kroky s kontrolním bodem); 11 Deno testů, 53 živých odpovědí beze změny, 105 běžných testů; report v docs/security/2026-12-26_phase1h-c-report.md. Zaznamenáno, neopraveno: 21 funkcí načítá starší knihovnu pro přístup k databázi (nízká závažnost). Povinný komplexní audit před spuštěním zůstává otevřený.
 - [x] V1.1: kontrolní bod e51216b, skutečné statistiky bez výchozí cache, čas computed_at, zelený přírůstek s AA kontrastem; označené grafické ukázky a sjednocené karty průvodců. 109 testů, živá čísla a simulace výpadku/obnovy, CS/EN a 1280/820/390/320 px ověřeny. Report: docs/visual/2026-12-26_v1-1.md; podstránky a AI beze změny.
 
-- [ ] Fáze 2B krok 1: samostatný aktivní katalog podle země, stránkování, přesné počty, bezpečné karty bez AI skóre; regrese Free/Premium a doporučení.
+- [x] Fáze 2B krok 1: samostatný aktivní katalog podle země, stránkování, přesné počty, bezpečné karty bez AI skóre; regrese Free/Premium a doporučení.

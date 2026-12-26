@@ -17,6 +17,28 @@
     "premium": "Premium",
     "sources": "Jobquellen"
   },
+  "catalog": {
+    "modeLabel": "Suchmodus",
+    "recommended": "Empfohlene Angebote",
+    "allOffers": "Alle Angebote",
+    "hint": "Suche nach Land im aktiven Katalog, unabhängig von KI und Suchprofilen. Diese Angebote haben keine Übereinstimmungsbewertung.",
+    "country": "Land im Katalog",
+    "allCountries": "Alle Länder",
+    "unlocks": "Heute bleiben {{count}} Freischaltungen. Beide Modi teilen dasselbe Limit.",
+    "loading": "Katalog wird geladen…",
+    "error": "Der Katalog konnte nicht geladen werden. Bitte erneut versuchen.",
+    "retry": "Erneut versuchen",
+    "count": "Passende Angebote: {{total}} · angezeigt {{from}}–{{to}}",
+    "empty": "Für dieses Land gibt es keine aktiven Angebote.",
+    "pageEmpty": "Auf dieser Seite gibt es keine Angebote mehr. Kehre zur ersten Seite zurück.",
+    "pagination": "Katalogseiten",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "page": "Seite {{page}} von {{pages}}",
+    "first": "Erste Seite",
+    "original": "Originalangebot ansehen",
+    "source": "Quelle"
+  },
   "dashboard": {
     "greeting": "Hallo {{name}}! 👋",
     "loadingMatches": "Ihre Treffer werden geladen…",

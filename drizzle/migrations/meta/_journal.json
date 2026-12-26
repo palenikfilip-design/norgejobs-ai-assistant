@@ -211,6 +211,13 @@
       "when": 1798233631377,
       "tag": "0029_protect_company_date_and_active_catalog_readers",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798320588713,
+      "tag": "0030_manual_catalog_country_search",
+      "breakpoints": true
     }
   ]
 }

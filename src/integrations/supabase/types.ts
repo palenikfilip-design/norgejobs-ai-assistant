@@ -2571,6 +2571,10 @@ export type Database = {
         Returns: undefined
       }
       register_job_view: { Args: { p_job_url: string }; Returns: number }
+      search_catalog_jobs: {
+        Args: { p_country?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       set_ingest_cron_secret: { Args: { _value: string }; Returns: undefined }
       sync_employer_public_job: {
         Args: {

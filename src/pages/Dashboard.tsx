@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useUser, mergeProfilePreset } from "@/context/UserContext";
@@ -9,6 +9,8 @@ import { matchesAllFacets, QUICK_FACETS } from "@/lib/jobFacts";
 import { getMatchSummaryState } from "@/lib/matchStatus";
 import EnhancedJobCard from "@/components/EnhancedJobCard";
 import BlurredJobCard from "@/components/BlurredJobCard";
+import CatalogSearch from "@/components/CatalogSearch";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import PresetSwitcher from "@/components/PresetSwitcher";
 import CoverLetterDialog from "@/components/CoverLetterDialog";
 import ProfileCompletion from "@/components/ProfileCompletion";
@@ -58,6 +60,8 @@ const Dashboard = () => {
   const { t, i18n } = useTranslation();
   const { user, activeAvatars, activePresets, logout, supabaseUser, inactivityMinutes, setInactivityMinutes } = useUser();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchMode = searchParams.get("mode") === "catalog" ? "catalog" : "recommended";
   const { toast } = useToast();
   const profile = user.profile;
   const firstName = profile.fullName.split(" ")[0] || "there";
@@ -111,7 +115,7 @@ const Dashboard = () => {
       desired_bonuses: a?.desiredBonuses ?? [],
     };
   }, [activeAvatars, profile]);
-  const { matches: liveMatches, loading: liveLoading, error: liveError, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, lastLoadedAt, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching);
+  const { matches: liveMatches, loading: liveLoading, error: liveError, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, lastLoadedAt, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching, searchMode === "recommended");
   const liveJobs = useMemo(() => liveMatches.map(liveMatchToJob), [liveMatches]);
   const allJobs = useMemo(() => liveJobs, [liveJobs]);
 
@@ -487,6 +491,19 @@ const Dashboard = () => {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-8">
+        <Tabs value={searchMode} onValueChange={(mode) => setSearchParams((prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("mode", mode);
+          return next;
+        })}>
+          <TabsList className="mb-6" aria-label={t("catalog.modeLabel")}>
+            <TabsTrigger value="recommended">{t("catalog.recommended")}</TabsTrigger>
+            <TabsTrigger value="catalog">{t("catalog.allOffers")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="catalog">
+            <CatalogSearch userId={supabaseUser?.id ?? null} access={access} remainingViews={remainingViews} applyAccess={applyAccess} reloadAccess={reloadAccess} useFreedUnlock={useFreedUnlock} />
+          </TabsContent>
+          <TabsContent value="recommended" forceMount hidden={searchMode !== "recommended"}>
         {/* AI Message */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="bg-card rounded-2xl p-6 flex items-start gap-4 border border-border shadow-sm">
@@ -719,6 +736,8 @@ const Dashboard = () => {
             {Math.round((hiddenCount / Math.max(1, hiddenCount + activeCount)) * 100)}% nabídek skryto (již nejsou dostupné)
           </p>
         )}
+          </TabsContent>
+        </Tabs>
       </main>
 
       <CoverLetterDialog

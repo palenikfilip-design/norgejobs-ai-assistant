@@ -11,6 +11,7 @@ import { jobTags } from "@/lib/jobFacts";
 import type { CatalogFacts } from "@/hooks/useLiveMatches";
 
 interface BlurredJobCardProps {
+  showMatch?: boolean;
   job: EnhancedJob;
   index: number;
   /** Unlocks the server still allows today (0 for a used-up Free day). */
@@ -24,7 +25,7 @@ interface BlurredJobCardProps {
 
 // A locked card shows only what the server sends for locked offers: title, country and
 // region, pay, category, tags and the match. The blurred block is decoration, not data.
-const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, onUnlock, freeUnlocksAvailable, onUnlockWithFree }: BlurredJobCardProps) => {
+const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, onUnlock, freeUnlocksAvailable, onUnlockWithFree, showMatch = true }: BlurredJobCardProps) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const lang = (i18n.resolvedLanguage || i18n.language || "cs").startsWith("en") ? "en" : "cs";
@@ -73,10 +74,10 @@ const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, on
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-foreground text-lg leading-tight">{job.title}</h3>
           </div>
-          <div className={`flex flex-col items-center px-3 py-2 rounded-lg border ${scoreColor}`}>
+          {showMatch && <div className={`flex flex-col items-center px-3 py-2 rounded-lg border ${scoreColor}`}>
             <span className="text-2xl font-bold leading-none">{job.matchScore}%</span>
             <span className="text-[10px] font-medium mt-0.5">{matchLabel}</span>
-          </div>
+          </div>}
         </div>
 
         {/* Visible: country/region + category */}

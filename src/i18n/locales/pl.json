@@ -17,6 +17,28 @@
     "premium": "Premium",
     "sources": "Źródła pracy"
   },
+  "catalog": {
+    "modeLabel": "Tryb wyszukiwania",
+    "recommended": "Polecane oferty",
+    "allOffers": "Wszystkie oferty",
+    "hint": "Szukaj według kraju w całym aktywnym katalogu, niezależnie od AI i ustawień wyszukiwania. Te oferty nie mają oceny dopasowania.",
+    "country": "Kraj katalogu",
+    "allCountries": "Wszystkie kraje",
+    "unlocks": "Dzisiaj pozostało {{count}} odblokowań. Oba tryby mają wspólny limit.",
+    "loading": "Ładowanie katalogu…",
+    "error": "Nie udało się załadować katalogu. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "count": "Pasujące oferty: {{total}} · wyświetlane {{from}}–{{to}}",
+    "empty": "W aktywnym katalogu nie ma ofert dla tego kraju.",
+    "pageEmpty": "Na tej stronie nie ma już ofert. Wróć do pierwszej strony.",
+    "pagination": "Strony katalogu",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "page": "Strona {{page}} z {{pages}}",
+    "first": "Pierwsza strona",
+    "original": "Zobacz oryginalną ofertę",
+    "source": "Źródło"
+  },
   "dashboard": {
     "greeting": "Cześć {{name}}! 👋",
     "loadingMatches": "Ładuję Twoje dopasowania…",

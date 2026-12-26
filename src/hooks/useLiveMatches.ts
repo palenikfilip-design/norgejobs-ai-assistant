@@ -166,7 +166,7 @@ export function liveMatchToJob(m: LiveMatch): LiveJob {
  * - If none: trigger `match-jobs` (which stores them on the server), then read again.
  * - `refresh()` always re-runs `match-jobs`.
  */
-export function useLiveMatches(avatar: unknown | null) {
+export function useLiveMatches(avatar: unknown | null, enabled = true) {
   const [matches, setMatches] = useState<LiveMatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -275,6 +275,7 @@ export function useLiveMatches(avatar: unknown | null) {
 
   // Initial load: cache-first, fallback to API+cache when empty.
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -329,7 +330,7 @@ export function useLiveMatches(avatar: unknown | null) {
     return () => {
       cancelled = true;
     };
-  }, [avatar, loadFromCache, fetchFromApiAndCache, loadActivePreset]);
+  }, [avatar, loadFromCache, fetchFromApiAndCache, loadActivePreset, enabled]);
 
   return {
     matches,

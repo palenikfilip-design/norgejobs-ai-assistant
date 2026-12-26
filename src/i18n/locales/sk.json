@@ -17,6 +17,28 @@
     "premium": "Premium",
     "sources": "Zdroje práce"
   },
+  "catalog": {
+    "modeLabel": "Režim vyhľadávania",
+    "recommended": "Odporúčané ponuky",
+    "allOffers": "Všetky ponuky",
+    "hint": "Hľadaj podľa krajiny v celom aktívnom katalógu, nezávisle od AI a predvolieb. Tieto ponuky nemajú hodnotenie zhody.",
+    "country": "Krajina katalógu",
+    "allCountries": "Všetky krajiny",
+    "unlocks": "Dnes zostáva {{count}} odomknutí. Limit je spoločný pre oba režimy.",
+    "loading": "Načítavam katalóg…",
+    "error": "Katalóg sa nepodarilo načítať. Skús to znova.",
+    "retry": "Skúsiť znova",
+    "count": "Zodpovedajúcich ponúk: {{total}} · zobrazené {{from}}–{{to}}",
+    "empty": "V aktívnom katalógu nie sú ponuky pre túto krajinu.",
+    "pageEmpty": "Na tejto stránke už nie sú ponuky. Vráť sa na prvú stránku.",
+    "pagination": "Stránkovanie katalógu",
+    "previous": "Predchádzajúca",
+    "next": "Ďalšia",
+    "page": "Stránka {{page}} z {{pages}}",
+    "first": "Prvá stránka",
+    "original": "Zobraziť pôvodnú ponuku",
+    "source": "Zdroj"
+  },
   "dashboard": {
     "greeting": "Ahoj {{name}}! 👋",
     "loadingMatches": "Načítavam vaše zhody…",
