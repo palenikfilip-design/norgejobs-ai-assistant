@@ -19,9 +19,14 @@
   },
   "dashboard": {
     "greeting": "Ahoj {{name}}! 👋",
-    "noMatches": "Žiadne nové zhody{{scope}} dnes. Skúste upraviť svoje predvoľby.",
+    "loadingMatches": "Načítavam vaše zhody…",
+    "loadError": "Zhody sa nepodarilo načítať. Skúste to znova.",
+    "matchesStoredAt": "Výsledky párovania z: {{time}}",
+    "loadedAt": "Načítané: {{time}}",
+    "refreshMatches": "Obnoviť zhody",
+    "noMatches": "Žiadne zhody{{scope}}. Skúste upraviť svoje predvoľby.",
     "forPreset": " pre „{{name}}\"",
-    "summary": "Dnes máte {{total}} nových ponúk, {{high}} nad 80% zhodu. Najlepšou voľbou je {{title}} v {{company}} ({{score}}%).",
+    "summary": "V aktuálnom výbere máte {{total}} ponúk, {{high}} nad 80% zhodu. Najlepšou voľbou je {{title}} v {{company}} ({{score}}%).",
     "summaryStrong": "Celková kvalita zhôd je vysoká (priemer {{avg}}%).",
     "summaryWeak": "Priemerná kvalita zhôd je {{avg}}% — vylepšenie profilu môže pomôcť.",
     "chatBtn": "Chatovať s Leslie AI",
@@ -39,7 +44,7 @@
     "clickJobToView": "Kliknite na ponuku pre použitie zobrazenia",
     "upgradePremium": "Prejdite na Premium pre neobmedzený prístup",
     "jobSources": "Zdroje práce",
-    "summaryNoCompany": "Dnes máte {{total}} nových ponúk, {{high}} nad 80% zhodu. Najlepšou voľbou je {{title}} ({{score}}%)."
+    "summaryNoCompany": "V aktuálnom výbere máte {{total}} ponúk, {{high}} nad 80% zhodu. Najlepšou voľbou je {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Denný prehľad",

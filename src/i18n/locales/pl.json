@@ -19,9 +19,14 @@
   },
   "dashboard": {
     "greeting": "Cześć {{name}}! 👋",
-    "noMatches": "Brak nowych dopasowań{{scope}} dzisiaj. Dostosuj swoje preferencje.",
+    "loadingMatches": "Ładuję Twoje dopasowania…",
+    "loadError": "Nie udało się wczytać dopasowań. Spróbuj ponownie.",
+    "matchesStoredAt": "Wyniki dopasowania z: {{time}}",
+    "loadedAt": "Wczytano: {{time}}",
+    "refreshMatches": "Odśwież dopasowania",
+    "noMatches": "Brak dopasowań{{scope}}. Dostosuj swoje preferencje.",
     "forPreset": " dla „{{name}}\"",
-    "summary": "Dzisiaj masz {{total}} nowych ofert, {{high}} powyżej 80% dopasowania. Najlepszy wybór: {{title}} w {{company}} ({{score}}%).",
+    "summary": "Masz {{total}} ofert w tym widoku, {{high}} powyżej 80% dopasowania. Najlepszy wybór: {{title}} w {{company}} ({{score}}%).",
     "summaryStrong": "Ogólna jakość dopasowań jest wysoka (śr. {{avg}}%).",
     "summaryWeak": "Średnia jakość dopasowań to {{avg}}% — udoskonalenie profilu może pomóc.",
     "chatBtn": "Czatuj z Leslie AI",
@@ -39,7 +44,7 @@
     "clickJobToView": "Kliknij ofertę, aby użyć wyświetlenia",
     "upgradePremium": "Przejdź na Premium dla nieograniczonego dostępu",
     "jobSources": "Źródła pracy",
-    "summaryNoCompany": "Dzisiaj masz {{total}} nowych ofert, {{high}} powyżej 80% dopasowania. Najlepszy wybór: {{title}} ({{score}}%)."
+    "summaryNoCompany": "Masz {{total}} ofert w tym widoku, {{high}} powyżej 80% dopasowania. Najlepszy wybór: {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Dzienne podsumowanie",

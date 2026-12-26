@@ -4,18 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Bell, Sparkles, TrendingUp, Lightbulb } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { EnhancedJob } from "@/utils/jobMatching";
+import { getMatchSummaryState } from "@/lib/matchStatus";
 
 interface NotificationsPopoverProps {
   topJobs: EnhancedJob[];
+  loading?: boolean;
+  error?: string | null;
 }
 
 const SEEN_KEY = "dailyNotificationSeen"; // value = YYYY-MM-DD of last seen
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
-const NotificationsPopover = ({ topJobs }: NotificationsPopoverProps) => {
+const NotificationsPopover = ({ topJobs, loading = false, error = null }: NotificationsPopoverProps) => {
   const navigate = useNavigate();
   const top3 = topJobs.slice(0, 3);
+  const summaryState = getMatchSummaryState(loading, error, topJobs.length);
 
   // One notification per day. Unread until user opens popover today.
   const [unread, setUnread] = useState(false);
@@ -30,8 +34,14 @@ const NotificationsPopover = ({ topJobs }: NotificationsPopoverProps) => {
 
   // 2–3 sentence daily summary built from today's matches
   const summary = useMemo(() => {
-    if (topJobs.length === 0) {
-      return "No new matches today. Try adjusting your search presets to broaden the results.";
+    if (summaryState === "loading") {
+      return "Loading your matches…";
+    }
+    if (summaryState === "error") {
+      return "Matches could not be loaded. Try refreshing.";
+    }
+    if (summaryState === "empty") {
+      return "No matches in this view. Try adjusting your search presets to broaden the results.";
     }
     const total = topJobs.length;
     const high = topJobs.filter((j) => j.matchScore >= 80).length;
@@ -40,7 +50,7 @@ const NotificationsPopover = ({ topJobs }: NotificationsPopoverProps) => {
 
     const parts: string[] = [];
     parts.push(
-      `Today you have ${total} new job${total === 1 ? "" : "s"}, ${high} above 80% match.`
+      `You have ${total} matching job${total === 1 ? "" : "s"} in this view, ${high} above 80% match.`
     );
     parts.push(
       `Your best fit is ${best.title} at ${best.company} (${best.matchScore}%).`
@@ -48,7 +58,7 @@ const NotificationsPopover = ({ topJobs }: NotificationsPopoverProps) => {
     if (avg >= 70) parts.push(`Overall match quality is strong (avg ${avg}%).`);
     else parts.push(`Average match quality sits at ${avg}% — refining your profile could help.`);
     return parts.join(" ");
-  }, [topJobs]);
+  }, [topJobs, summaryState]);
 
   const skillTip = top3
     .flatMap((j) => j.matchDetails ?? [])
@@ -84,11 +94,15 @@ const NotificationsPopover = ({ topJobs }: NotificationsPopoverProps) => {
             <div className="flex items-center gap-1.5 mb-2">
               <TrendingUp className="w-3.5 h-3.5 text-accent" />
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Top matches today
+                Top matches in this view
               </span>
             </div>
-            {top3.length === 0 ? (
-              <p className="text-xs text-muted-foreground py-2">No matches yet — adjust your presets.</p>
+            {summaryState === "loading" ? (
+              <p className="text-xs text-muted-foreground py-2">Loading matches…</p>
+            ) : summaryState === "error" ? (
+              <p className="text-xs text-muted-foreground py-2">Matches are currently unavailable.</p>
+            ) : top3.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-2">No matches in this view — adjust your presets.</p>
             ) : (
               <ul className="space-y-1.5">
                 {top3.map((job) => (

@@ -168,9 +168,10 @@ export function liveMatchToJob(m: LiveMatch): LiveJob {
  */
 export function useLiveMatches(avatar: unknown | null) {
   const [matches, setMatches] = useState<LiveMatch[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
   const [newlyAdded, setNewlyAdded] = useState<number | null>(null);
   const [hiddenCount, setHiddenCount] = useState(0);
   const [activeCount, setActiveCount] = useState(0);
@@ -217,7 +218,9 @@ export function useLiveMatches(avatar: unknown | null) {
     setActiveCount(active);
     setHiddenCount(Math.max(0, total - active));
     const times = rows.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0)).filter((t) => t > 0);
-    if (times.length > 0) setLastUpdated(new Date(Math.max(...times)));
+    // created_at belongs to the stored match; keep it separate from this screen's load time.
+    setLastUpdated(times.length > 0 ? new Date(Math.max(...times)) : null);
+    setLastLoadedAt(new Date());
     return rows;
   }, [activePresetId]);
 
@@ -335,6 +338,7 @@ export function useLiveMatches(avatar: unknown | null) {
     refresh,
     unlock,
     lastUpdated,
+    lastLoadedAt,
     newlyAdded,
     hiddenCount,
     activeCount,

@@ -19,9 +19,14 @@
   },
   "dashboard": {
     "greeting": "Hallo {{name}}! 👋",
-    "noMatches": "Heute keine neuen Treffer{{scope}}. Passen Sie Ihre Voreinstellungen an.",
+    "loadingMatches": "Ihre Treffer werden geladen…",
+    "loadError": "Ihre Treffer konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "matchesStoredAt": "Match-Ergebnisse vom: {{time}}",
+    "loadedAt": "Geladen: {{time}}",
+    "refreshMatches": "Treffer aktualisieren",
+    "noMatches": "Keine Treffer{{scope}}. Passen Sie Ihre Voreinstellungen an.",
     "forPreset": " für „{{name}}\"",
-    "summary": "Heute haben Sie {{total}} neue Jobs, {{high}} über 80% Match. Beste Wahl: {{title}} bei {{company}} ({{score}}%).",
+    "summary": "Sie haben {{total}} Jobs in dieser Ansicht, {{high}} über 80% Match. Beste Wahl: {{title}} bei {{company}} ({{score}}%).",
     "summaryStrong": "Gesamtqualität der Treffer ist stark (Durchschn. {{avg}}%).",
     "summaryWeak": "Durchschnittliche Match-Qualität liegt bei {{avg}}% — Profilverfeinerung könnte helfen.",
     "chatBtn": "Mit Leslie AI chatten",
@@ -39,7 +44,7 @@
     "clickJobToView": "Klicken Sie auf einen Job, um eine Ansicht zu nutzen",
     "upgradePremium": "Upgrade auf Premium für unbegrenzten Zugriff",
     "jobSources": "Jobquellen",
-    "summaryNoCompany": "Heute haben Sie {{total}} neue Jobs, {{high}} über 80% Match. Beste Wahl: {{title}} ({{score}}%)."
+    "summaryNoCompany": "Sie haben {{total}} Jobs in dieser Ansicht, {{high}} über 80% Match. Beste Wahl: {{title}} ({{score}}%)."
   },
   "insights": {
     "title": "Tageshighlights",

@@ -18,6 +18,7 @@ interface JobFiltersPanelProps {
   onSearch: () => void;
   totalResults: number;
   totalJobsCount: number;
+  loading?: boolean;
   /** Country of the current user (from profile). Used to compute "Around me" portals. */
   userCountry?: string;
 }
@@ -42,7 +43,7 @@ const SCOPE_TABS: { value: JobFilters["sourceScope"]; label: string; icon: typeo
   { value: "remote", label: "Remote", icon: Wifi },
 ];
 
-const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, totalJobsCount, userCountry }: JobFiltersPanelProps) => {
+const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, totalJobsCount, loading = false, userCountry }: JobFiltersPanelProps) => {
   const { toast } = useToast();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -457,11 +458,17 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
       {/* Results count */}
       <div className="mt-4 pt-4 border-t border-border">
         <p className="text-muted-foreground">
-          Showing <span className="font-semibold text-foreground">{totalResults}</span> job{totalResults !== 1 ? "s" : ""}
-          {totalJobsCount > 0 && (
-            <span className="ml-1">
-              of <span className="font-semibold text-foreground">{totalJobsCount}</span> total
-            </span>
+          {loading && totalJobsCount === 0 ? (
+            "Loading jobs…"
+          ) : (
+            <>
+              Showing <span className="font-semibold text-foreground">{totalResults}</span> job{totalResults !== 1 ? "s" : ""}
+              {totalJobsCount > 0 && (
+                <span className="ml-1">
+                  of <span className="font-semibold text-foreground">{totalJobsCount}</span> total
+                </span>
+              )}
+            </>
           )}
         </p>
       </div>

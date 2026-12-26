@@ -6,6 +6,7 @@ import { useUser, mergeProfilePreset } from "@/context/UserContext";
 import { matchJobsEnhanced, type EnhancedJob } from "@/utils/jobMatching";
 import { useLiveMatches, liveMatchToJob, type CatalogFacts } from "@/hooks/useLiveMatches";
 import { matchesAllFacets, QUICK_FACETS } from "@/lib/jobFacts";
+import { getMatchSummaryState } from "@/lib/matchStatus";
 import EnhancedJobCard from "@/components/EnhancedJobCard";
 import BlurredJobCard from "@/components/BlurredJobCard";
 import PresetSwitcher from "@/components/PresetSwitcher";
@@ -110,7 +111,7 @@ const Dashboard = () => {
       desired_bonuses: a?.desiredBonuses ?? [],
     };
   }, [activeAvatars, profile]);
-  const { matches: liveMatches, loading: liveLoading, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching);
+  const { matches: liveMatches, loading: liveLoading, error: liveError, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, lastLoadedAt, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching);
   const liveJobs = useMemo(() => liveMatches.map(liveMatchToJob), [liveMatches]);
   const allJobs = useMemo(() => liveJobs, [liveJobs]);
 
@@ -418,7 +419,7 @@ const Dashboard = () => {
           </div>
           <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <LanguageSwitcher />
-            <NotificationsPopover topJobs={filteredJobs} />
+            <NotificationsPopover topJobs={filteredJobs} loading={liveLoading} error={liveError} />
 
             <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10" onClick={() => navigate("/saved")} aria-label={t("header.savedJobs")}>
               <Bookmark className="w-5 h-5" />
@@ -512,7 +513,14 @@ const Dashboard = () => {
                   ? null
                   : activePresets.find((p) => p.id === highlightPresetId);
                 const total = highlightJobs.length;
-                if (total === 0) {
+                const summaryState = getMatchSummaryState(liveLoading, liveError, total);
+                if (summaryState === "loading") {
+                  return <p className="text-muted-foreground mt-1">{t("dashboard.loadingMatches")}</p>;
+                }
+                if (summaryState === "error") {
+                  return <p className="text-muted-foreground mt-1">{t("dashboard.loadError")}</p>;
+                }
+                if (summaryState === "empty") {
                   return (
                     <p className="text-muted-foreground mt-1">
                       {t("dashboard.noMatches", { scope: scope ? t("dashboard.forPreset", { name: scope.name }) : "" })}
@@ -578,7 +586,12 @@ const Dashboard = () => {
           <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
             {lastUpdated && (
               <span className="text-xs text-muted-foreground">
-                Naposledy aktualizováno: {lastUpdated.toLocaleString("cs-CZ")}
+                {t("dashboard.matchesStoredAt", { time: lastUpdated.toLocaleString("cs-CZ") })}
+              </span>
+            )}
+            {lastLoadedAt && (
+              <span className="text-xs text-muted-foreground">
+                {t("dashboard.loadedAt", { time: lastLoadedAt.toLocaleString("cs-CZ") })}
               </span>
             )}
             <Button
@@ -592,7 +605,7 @@ const Dashboard = () => {
               ) : (
                 <RefreshCw className="w-4 h-4 mr-1.5" />
               )}
-              Načíst nové nabídky
+              {t("dashboard.refreshMatches")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate("/sources")}>
               <Globe className="w-4 h-4 mr-1.5" />
@@ -629,7 +642,7 @@ const Dashboard = () => {
             availableCountries={availableCountries}
             availableCategories={availableCategories}
           />
-          <JobFiltersPanel filters={filters} onFiltersChange={setFilters} onSearch={handleSearch} totalResults={filteredJobs.length} totalJobsCount={allJobs.length} userCountry={profile.country} />
+          <JobFiltersPanel filters={filters} onFiltersChange={setFilters} onSearch={handleSearch} totalResults={filteredJobs.length} totalJobsCount={allJobs.length} loading={liveLoading} userCountry={profile.country} />
         </motion.div>
 
         {/* Daily limit banner */}
