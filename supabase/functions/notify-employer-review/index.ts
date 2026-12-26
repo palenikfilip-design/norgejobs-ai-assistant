@@ -1,14 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3";
 import { appOrigin } from "../_shared/appOrigin.ts";
+import { Body } from "./schema.ts";
 
-const Body = z.object({
-  event: z.enum(["job_approved", "job_rejected", "company_approved", "company_rejected"]),
-  company_id: z.string().uuid(),
-  job_id: z.string().uuid().optional(),
-  note: z.string().max(2000).optional(),
-});
 const RESEND_URL = "https://api.resend.com/emails";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
