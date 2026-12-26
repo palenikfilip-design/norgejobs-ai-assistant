@@ -56,3 +56,4 @@
 
 - [ ] Spuštění: pořadí kroků v docs/launch/2026-12-25_next-steps-to-launch.md (A dokončit web → B povinný audit → C publikace po schválení). Čeká na majitele: limit AI kreditů, limity, právní texty, odesílací doména, ceny Premium, doména.
 - [x] Fáze 1H-B (26. 12. 2026): i18next 26.3.4, ws 8.23.4, lodash 4.18.1, webový zod odebrán, react-router-dom 7.18.5 – pět samostatných commitů, po každém 105 testů, sestavení a kontrola v prohlížeči; kontrola závislostí bez nálezu. Serverový Zod beze změny. Report: docs/security/2026-12-26_phase1h-b-report.md
+- [x] Fáze 1H-C (26. 12. 2026): Zod ve třech serverových funkcích připnut na 4.6.6 (tři samostatné kroky s kontrolním bodem); 11 Deno testů, 53 živých odpovědí beze změny, 105 běžných testů; report v docs/security/2026-12-26_phase1h-c-report.md. Zaznamenáno, neopraveno: 21 funkcí načítá starší knihovnu pro přístup k databázi (nízká závažnost). Povinný komplexní audit před spuštěním zůstává otevřený.

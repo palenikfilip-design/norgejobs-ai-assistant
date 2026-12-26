@@ -23,3 +23,4 @@
 
 - Employer contact-reveal rows are server-only; the authenticated count function authorizes the company owner and returns only a scalar aggregate — preserves viewer privacy without changing applications.
 - Navigation runs on react-router-dom 7 with the single BrowserRouter (no data router, loaders or SSR) and dependency fixes land as lockfile/range updates, never overrides — keeps routes and access guards unchanged while staying on patched versions.
+- Edge functions validate with exactly pinned `npm:zod@4.6.6` in a per-function `schema.ts` (ids via `z.guid()`, tested by `schema_test.ts`, run with `DENO_NO_PACKAGE_JSON=1`) — the web app has no Zod, and an unpinned major would drift back to a vulnerable release.

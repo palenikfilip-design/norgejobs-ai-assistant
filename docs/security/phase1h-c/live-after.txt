@@ -1,0 +1,53 @@
+public-company-logo | anon | {} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": ""} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "a b"} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "../x"} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "a/b"} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…len268 | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": 1} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": null} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": ["a"]} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "a\n"} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "á"} | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | null | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | [] | 400 | {"error": "Invalid company slug"}
+public-company-logo | anon | {"slug": "neexistujici-firma-1hc"} | 404 | {"error": "Company not found"}
+public-company-logo | anon | {"slug": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…len267 | 404 | {"error": "Company not found"}
+public-company-logo | anon | {"slug": "neexistujici-firma-1hc", "path": "x/y.png"} | 404 | {"error": "Company not found"}
+public-company-logo | free | <broken json> | 400 | {"error": "Invalid request"}
+notify-new-application | anon | {"application_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"} | 401 | {"error": "Unauthorized"}
+notify-new-application | free | {} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | null | 400 | {"error_fields": []}
+notify-new-application | free | [] | 400 | {"error_fields": []}
+notify-new-application | free | "x" | 400 | {"error_fields": []}
+notify-new-application | free | {"application_id": ""} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": "x"} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": 1} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": null} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": ["3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"]} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b "} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b'--"} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": "3f2b8c1e9a4d4e6f8b7a1c2d3e4f5a6b"} | 400 | {"error_fields": ["application_id"]}
+notify-new-application | free | {"application_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"} | 404 | {"error": "Not found"}
+notify-new-application | free | {"application_id": "11111111-1111-1111-1111-111111111111"} | 404 | {"error": "Not found"}
+notify-new-application | free | {"application_id": "3F2B8C1E-9A4D-4E6F-8B7A-1C2D3E4F5A6B"} | 404 | {"error": "Not found"}
+notify-new-application | free | {"application_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e…len136 | 404 | {"error": "Not found"}
+notify-new-application | free | <broken json> | 400 | {"error_fields": []}
+notify-employer-review | anon | {"event": "company_approved", "company_id": "3f2b8…len83 | 401 | {"error": "Unauthorized"}
+notify-employer-review | free | {"event": "company_approved", "company_id": "3f2b8…len83 | 403 | {"error": "Forbidden"}
+notify-employer-review | free | {} | 403 | {"error": "Forbidden"}
+notify-employer-review | admin | {} | 400 | {"error_fields": ["company_id", "event"]}
+notify-employer-review | admin | {"event": "company_approved"} | 400 | {"error_fields": ["company_id"]}
+notify-employer-review | admin | {"event": "x", "company_id": "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"} | 400 | {"error_fields": ["event"]}
+notify-employer-review | admin | {"event": "COMPANY_APPROVED", "company_id": "3f2b8…len83 | 400 | {"error_fields": ["event"]}
+notify-employer-review | admin | {"event": ["company_approved"], "company_id": "3f2…len85 | 400 | {"error_fields": ["event"]}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "x"} | 400 | {"error_fields": ["company_id"]}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "3f2b8…len98 | 400 | {"error_fields": ["job_id"]}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "3f2b8…len99 | 400 | {"error_fields": ["job_id"]}
+notify-employer-review | admin | {"event": "company_rejected", "company_id": "3f2b8…len2096 | 400 | {"error_fields": ["note"]}
+notify-employer-review | admin | {"event": "company_rejected", "company_id": "3f2b8…len94 | 400 | {"error_fields": ["note"]}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "3f2b8…len83 | 404 | {"error": "Company not found"}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "11111…len83 | 404 | {"error": "Company not found"}
+notify-employer-review | admin | {"event": "company_rejected", "company_id": "3f2b8…len2145 | 404 | {"error": "Company not found"}
+notify-employer-review | admin | {"event": "company_approved", "company_id": "3f2b8…len109 | 404 | {"error": "Company not found"}
+notify-employer-review | free | <broken json> | 403 | {"error": "Forbidden"}
