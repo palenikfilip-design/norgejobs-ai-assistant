@@ -1,0 +1,16 @@
+{
+  "_status": "Prepared only: new catalog-search texts, not reviewed by a native speaker and not loaded by the app. Do not add this language to the switcher until the whole interface is translated.",
+  "catalog": {
+    "queryLabel": "Caută în titlurile ofertelor",
+    "queryPlaceholder": "de ex. bucătar Germania, cook Germany",
+    "search": "Caută",
+    "clear": "Șterge textul",
+    "queryHelp": "Țările și ocupațiile obișnuite sunt recunoscute în cehă, engleză, slovacă, germană, maghiară, ucraineană, română și polonă, și fără diacritice. Dicționarul de ocupații este deocamdată limitat – celelalte cuvinte sunt căutate în titlul ofertei exact așa cum au fost scrise.",
+    "understood": "Caut:",
+    "understoodCountry": "țara {{name}}",
+    "understoodOccupation": "ocupația {{name}}, inclusiv sinonime în alte limbi",
+    "understoodText": "textul „{{term}}”",
+    "countryConflict": "Țara din text diferă de țara selectată, de aceea nimic nu corespunde ambelor.",
+    "emptyQuery": "Nicio ofertă activă nu corespunde acestei căutări. Încearcă alt cuvânt sau altă țară."
+  }
+}

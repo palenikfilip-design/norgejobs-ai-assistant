@@ -21,7 +21,7 @@
     "modeLabel": "Search mode",
     "recommended": "Recommended offers",
     "allOffers": "All offers",
-    "hint": "Search by country across the active catalog, independently of AI and presets. These offers have no match rating.",
+    "hint": "Search by country and text across the active catalog, independently of AI and presets. These offers have no match rating.",
     "country": "Catalog country",
     "allCountries": "All countries",
     "unlocks": "{{count}} unlocks remaining today. Both modes share the same limit.",
@@ -37,7 +37,18 @@
     "page": "Page {{page}} of {{pages}}",
     "first": "First page",
     "original": "View original offer",
-    "source": "Source"
+    "source": "Source",
+    "queryLabel": "Search offer titles",
+    "queryPlaceholder": "e.g. cook Germany, kuchař Německo, Koch Schweiz",
+    "search": "Search",
+    "clear": "Clear text",
+    "queryHelp": "Countries and common occupations are recognised in Czech, English, Slovak, German, Hungarian, Ukrainian, Romanian and Polish, with or without accents. The occupation dictionary is still limited – other words are matched in the offer title exactly as typed.",
+    "understood": "Searching for:",
+    "understoodCountry": "country {{name}}",
+    "understoodOccupation": "occupation {{name}} including synonyms in other languages",
+    "understoodText": "text “{{term}}”",
+    "countryConflict": "The country in your text differs from the selected country, so nothing matches both.",
+    "emptyQuery": "No active offer matches this search. Try another word or country."
   },
   "dashboard": {
     "greeting": "Hi {{name}}! 👋",

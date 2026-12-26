@@ -21,7 +21,7 @@
     "modeLabel": "Tryb wyszukiwania",
     "recommended": "Polecane oferty",
     "allOffers": "Wszystkie oferty",
-    "hint": "Szukaj według kraju w całym aktywnym katalogu, niezależnie od AI i ustawień wyszukiwania. Te oferty nie mają oceny dopasowania.",
+    "hint": "Szukaj według kraju i tekstu w całym aktywnym katalogu, niezależnie od AI i ustawień. Te oferty nie mają oceny dopasowania.",
     "country": "Kraj katalogu",
     "allCountries": "Wszystkie kraje",
     "unlocks": "Dzisiaj pozostało {{count}} odblokowań. Oba tryby mają wspólny limit.",
@@ -37,7 +37,18 @@
     "page": "Strona {{page}} z {{pages}}",
     "first": "Pierwsza strona",
     "original": "Zobacz oryginalną ofertę",
-    "source": "Źródło"
+    "source": "Źródło",
+    "queryLabel": "Szukaj w tytułach ofert",
+    "queryPlaceholder": "np. kucharz Niemcy, kuchař Německo, cook Norway",
+    "search": "Szukaj",
+    "clear": "Wyczyść tekst",
+    "queryHelp": "Kraje i popularne zawody rozpoznaję po czesku, angielsku, słowacku, niemiecku, węgiersku, ukraińsku, rumuńsku i polsku, także bez znaków diakrytycznych. Słownik zawodów jest na razie ograniczony – pozostałe słowa są wyszukiwane w tytule oferty dokładnie tak, jak zostały wpisane.",
+    "understood": "Szukam:",
+    "understoodCountry": "kraj {{name}}",
+    "understoodOccupation": "zawód {{name}} wraz z synonimami w innych językach",
+    "understoodText": "tekst „{{term}}”",
+    "countryConflict": "Kraj w tekście różni się od wybranego kraju, dlatego nic nie pasuje do obu.",
+    "emptyQuery": "Żadna aktywna oferta nie pasuje do tego wyszukiwania. Spróbuj innego słowa lub kraju."
   },
   "dashboard": {
     "greeting": "Cześć {{name}}! 👋",

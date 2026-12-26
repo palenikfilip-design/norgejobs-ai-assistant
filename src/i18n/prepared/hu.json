@@ -1,0 +1,16 @@
+{
+  "_status": "Prepared only: new catalog-search texts, not reviewed by a native speaker and not loaded by the app. Do not add this language to the switcher until the whole interface is translated.",
+  "catalog": {
+    "queryLabel": "Keresés az ajánlatok címében",
+    "queryPlaceholder": "pl. szakács Németország, cook Germany",
+    "search": "Keresés",
+    "clear": "Szöveg törlése",
+    "queryHelp": "Az országokat és a gyakori foglalkozásokat cseh, angol, szlovák, német, magyar, ukrán, román és lengyel nyelven ismerem fel, ékezetek nélkül is. A foglalkozások szótára egyelőre korlátozott – a többi szót pontosan úgy keresem az ajánlat címében, ahogy beírtad.",
+    "understood": "Keresés:",
+    "understoodCountry": "ország: {{name}}",
+    "understoodOccupation": "foglalkozás: {{name}}, más nyelvű szinonimákkal együtt",
+    "understoodText": "szöveg: „{{term}}”",
+    "countryConflict": "A szövegben szereplő ország eltér a kiválasztott országtól, ezért egyik ajánlat sem felel meg mindkettőnek.",
+    "emptyQuery": "Erre a keresésre nincs aktív ajánlat. Próbálj más szót vagy országot."
+  }
+}

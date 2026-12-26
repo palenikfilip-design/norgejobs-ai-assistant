@@ -21,7 +21,7 @@
     "modeLabel": "Režim vyhľadávania",
     "recommended": "Odporúčané ponuky",
     "allOffers": "Všetky ponuky",
-    "hint": "Hľadaj podľa krajiny v celom aktívnom katalógu, nezávisle od AI a predvolieb. Tieto ponuky nemajú hodnotenie zhody.",
+    "hint": "Hľadaj podľa krajiny a textu v celom aktívnom katalógu, nezávisle od AI a predvolieb. Ponuky tu nemajú hodnotenie zhody.",
     "country": "Krajina katalógu",
     "allCountries": "Všetky krajiny",
     "unlocks": "Dnes zostáva {{count}} odomknutí. Limit je spoločný pre oba režimy.",
@@ -37,7 +37,18 @@
     "page": "Stránka {{page}} z {{pages}}",
     "first": "Prvá stránka",
     "original": "Zobraziť pôvodnú ponuku",
-    "source": "Zdroj"
+    "source": "Zdroj",
+    "queryLabel": "Hľadať v názvoch ponúk",
+    "queryPlaceholder": "napr. kuchár Nemecko, driver Norway, Koch Schweiz",
+    "search": "Hľadať",
+    "clear": "Vymazať text",
+    "queryHelp": "Krajinu a bežné profesie rozpoznám v češtine, angličtine, slovenčine, nemčine, maďarčine, ukrajinčine, rumunčine a poľštine, aj bez diakritiky. Slovník profesií je zatiaľ obmedzený – ostatné slová hľadám v názve ponuky tak, ako sú napísané.",
+    "understood": "Hľadám:",
+    "understoodCountry": "krajina {{name}}",
+    "understoodOccupation": "profesia {{name}} vrátane synoným v ďalších jazykoch",
+    "understoodText": "text „{{term}}“",
+    "countryConflict": "Krajina v texte sa líši od vybranej krajiny, preto obom nič nezodpovedá.",
+    "emptyQuery": "Tomuto hľadaniu nezodpovedá žiadna aktívna ponuka. Skús iné slovo alebo inú krajinu."
   },
   "dashboard": {
     "greeting": "Ahoj {{name}}! 👋",

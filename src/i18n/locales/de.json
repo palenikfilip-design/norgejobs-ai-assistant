@@ -21,7 +21,7 @@
     "modeLabel": "Suchmodus",
     "recommended": "Empfohlene Angebote",
     "allOffers": "Alle Angebote",
-    "hint": "Suche nach Land im aktiven Katalog, unabhängig von KI und Suchprofilen. Diese Angebote haben keine Übereinstimmungsbewertung.",
+    "hint": "Suche nach Land und Text im gesamten aktiven Katalog, unabhängig von KI und Voreinstellungen. Diese Angebote haben keine Übereinstimmungsbewertung.",
     "country": "Land im Katalog",
     "allCountries": "Alle Länder",
     "unlocks": "Heute bleiben {{count}} Freischaltungen. Beide Modi teilen dasselbe Limit.",
@@ -37,7 +37,18 @@
     "page": "Seite {{page}} von {{pages}}",
     "first": "Erste Seite",
     "original": "Originalangebot ansehen",
-    "source": "Quelle"
+    "source": "Quelle",
+    "queryLabel": "In Angebotstiteln suchen",
+    "queryPlaceholder": "z. B. Koch Deutschland, kuchař Německo, cook Norway",
+    "search": "Suchen",
+    "clear": "Text löschen",
+    "queryHelp": "Länder und gängige Berufe werden auf Tschechisch, Englisch, Slowakisch, Deutsch, Ungarisch, Ukrainisch, Rumänisch und Polnisch erkannt, auch ohne Sonderzeichen. Das Berufswörterbuch ist noch begrenzt – andere Wörter werden im Angebotstitel genau so gesucht, wie sie eingegeben wurden.",
+    "understood": "Gesucht wird:",
+    "understoodCountry": "Land {{name}}",
+    "understoodOccupation": "Beruf {{name}} einschließlich Synonymen in anderen Sprachen",
+    "understoodText": "Text „{{term}}“",
+    "countryConflict": "Das Land im Text weicht vom ausgewählten Land ab, daher passt nichts zu beiden.",
+    "emptyQuery": "Kein aktives Angebot passt zu dieser Suche. Versuche ein anderes Wort oder Land."
   },
   "dashboard": {
     "greeting": "Hallo {{name}}! 👋",

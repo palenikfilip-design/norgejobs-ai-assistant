@@ -1,0 +1,16 @@
+{
+  "_status": "Prepared only: new catalog-search texts, not reviewed by a native speaker and not loaded by the app. Do not add this language to the switcher until the whole interface is translated.",
+  "catalog": {
+    "queryLabel": "Шукати в назвах вакансій",
+    "queryPlaceholder": "напр. кухар Німеччина, cook Germany",
+    "search": "Шукати",
+    "clear": "Очистити текст",
+    "queryHelp": "Країни та поширені професії розпізнаються чеською, англійською, словацькою, німецькою, угорською, українською, румунською та польською мовами, також без діакритики. Словник професій поки обмежений – інші слова шукаються в назві вакансії так, як їх написано.",
+    "understood": "Шукаю:",
+    "understoodCountry": "країна {{name}}",
+    "understoodOccupation": "професія {{name}} разом із синонімами іншими мовами",
+    "understoodText": "текст «{{term}}»",
+    "countryConflict": "Країна в тексті відрізняється від вибраної країни, тому обом нічого не відповідає.",
+    "emptyQuery": "Цьому пошуку не відповідає жодна активна вакансія. Спробуй інше слово або іншу країну."
+  }
+}

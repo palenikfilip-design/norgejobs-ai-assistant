@@ -1931,6 +1931,64 @@ export type Database = {
           },
         ]
       }
+      search_terms: {
+        Row: {
+          catalog_value: string | null
+          category: string | null
+          concept: string
+          created_at: string
+          id: number
+          is_primary: boolean
+          kind: string
+          lang: string
+          term: string
+          term_norm: string | null
+          whole_word: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          catalog_value?: string | null
+          category?: string | null
+          concept: string
+          created_at?: string
+          id?: never
+          is_primary?: boolean
+          kind: string
+          lang: string
+          term: string
+          term_norm?: never
+          whole_word?: boolean
+        }
+        Update: {
+          catalog_value?: string | null
+          category?: string | null
+          concept?: string
+          created_at?: string
+          id?: never
+          is_primary?: boolean
+          kind?: string
+          lang?: string
+          term?: string
+          term_norm?: never
+          whole_word?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "search_terms_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "display_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "search_terms_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "leslie_stats_by_category"
+            referencedColumns: ["category_id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null
@@ -2561,6 +2619,10 @@ export type Database = {
         }
         Returns: Json
       }
+      job_search_text: {
+        Args: { _title: string; _title_cs: string }
+        Returns: string
+      }
       liveness_acquire_lease: { Args: { _seconds: number }; Returns: number }
       map_display_category: { Args: { _cat: string }; Returns: string }
       my_premium: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2572,9 +2634,15 @@ export type Database = {
       }
       register_job_view: { Args: { p_job_url: string }; Returns: number }
       search_catalog_jobs: {
-        Args: { p_country?: string; p_limit?: number; p_offset?: number }
+        Args: {
+          p_country?: string
+          p_limit?: number
+          p_offset?: number
+          p_query?: string
+        }
         Returns: Json
       }
+      search_normalize: { Args: { _t: string }; Returns: string }
       set_ingest_cron_secret: { Args: { _value: string }; Returns: undefined }
       sync_employer_public_job: {
         Args: {

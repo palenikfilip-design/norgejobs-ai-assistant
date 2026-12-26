@@ -26,3 +26,5 @@
 - Edge functions validate with exactly pinned `npm:zod@4.6.6` in a per-function `schema.ts` (ids via `z.guid()`, tested by `schema_test.ts`, run with `DENO_NO_PACKAGE_JSON=1`) — the web app has no Zod, and an unpinned major would drift back to a vulnerable release.
 
 - Manual whole-catalog browsing uses authenticated search_catalog_jobs with country/count/pagination, protected job_cards_for cards and the shared job_unlock lock/ledger; its independent URL state never drives matching or invents a score.
+
+- Catalog text search has one hand-edited dictionary (supabase/search/dictionary.json → generated seed → search_terms, normalised only by the database function search_normalize) and matches only fields a locked card shows; new languages or terms are data, never search-logic changes — avoids divergent copies and hidden-field oracles.

@@ -63,3 +63,6 @@
 
 - [ ] Fáze 2B.2: vícejazyčné textové hledání cs/en/sk/de/hu/uk/ro/pl — větší rozšíření vyhodnocování, společný slovník a indexování čekají na schválení návrhu; bez AI a bez zpřístupnění nedokončených jazykových verzí.
 - [ ] Budoucí samostatná funkce Work Eligibility: občanství, země pobytu, pracovní oprávnění a jeho územní platnost, cílová země zaměstnání a podpora zaměstnavatele. Jazyk není občanství ani oprávnění; nyní bez nových profilových polí, právních pravidel zemí a automatického vylučování.
+
+- [x] Fáze 2B.2: textové hledání v katalogu s osmijazyčným slovníkem zemí (30) a profesí (27), bez AI; 88 živých dotazů, 7 kontrol v prohlížeči, 127 testů. Omezení a připravené části v docs/development/2026-12-26_phase2b2-report.md. Maďarské, ukrajinské a rumunské rozhraní zůstává vypnuté.
+- [ ] Po Fázi 2B.2 zbývá: jazyková kontrola slovníku rodilými mluvčími, rozšíření slovníku profesí, hloubkový bezpečnostní audit nové tabulky a hledání (součást povinného auditu před spuštěním).

@@ -218,6 +218,27 @@
       "when": 1798320588713,
       "tag": "0030_manual_catalog_country_search",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798322383102,
+      "tag": "0031_multilingual_catalog_text_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798322401720,
+      "tag": "0032_search_terms_policy_initplan",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798322497945,
+      "tag": "0033_catalog_search_short_plural_forms",
+      "breakpoints": true
     }
   ]
 }
