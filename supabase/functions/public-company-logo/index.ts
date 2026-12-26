@@ -1,9 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3";
 import { publicLogoPath } from "./access.ts";
+import { Body } from "./schema.ts";
 
-const Body = z.object({ slug: z.string().min(1).max(255).regex(/^[a-zA-Z0-9-]+$/) });
 // The link is fetched right before the image loads, so it only needs to live briefly.
 const LOGO_LINK_SECONDS = 120;
 // Intentionally public: accepts only a company slug, never an arbitrary storage path.
