@@ -1,10 +1,8 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3";
 import { appOrigin } from "../_shared/appOrigin.ts";
 import { getSignedInUser, serviceClient } from "../_shared/auth.ts";
+import { Body, isEmail } from "./schema.ts";
 import { applicationNotification } from "./template.ts";
-
-const Body = z.object({ application_id: z.string().uuid() });
 
 // Tells the employer about one new application. The applicant only names the application;
 // recipient, wording and whether an e-mail may go out at all are decided here.
@@ -37,7 +35,7 @@ Deno.serve(async (req) => {
     const { data: c } = await db.from("companies").select("contact_email, user_id").eq("id", a.company_id).maybeSingle();
     let to = c?.contact_email?.trim() || null;
     if (!to && c?.user_id) to = (await db.auth.admin.getUserById(c.user_id)).data.user?.email ?? null;
-    if (!to || !z.string().email().safeParse(to).success) return reply({ sent: false, reason: "no_recipient" });
+    if (!to || !isEmail(to)) return reply({ sent: false, reason: "no_recipient" });
 
     const notification = applicationNotification(appOrigin(req));
     const r = await fetch("https://api.resend.com/emails", {
