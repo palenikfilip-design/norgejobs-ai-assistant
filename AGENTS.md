@@ -22,3 +22,4 @@
 - AI assistants rebuild conversation history on the server (_shared/chatHistory.ts; the browser supplies only the newest user message, user facts go as a separate data message) and budget/limit settings change only through column-limited grants with log_setting_change triggers writing admin_settings_log — forged history and unrecorded budget changes are impossible by construction.
 
 - Employer contact-reveal rows are server-only; the authenticated count function authorizes the company owner and returns only a scalar aggregate — preserves viewer privacy without changing applications.
+- Navigation runs on react-router-dom 7 with the single BrowserRouter (no data router, loaders or SSR) and dependency fixes land as lockfile/range updates, never overrides — keeps routes and access guards unchanged while staying on patched versions.

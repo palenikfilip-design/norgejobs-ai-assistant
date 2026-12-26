@@ -55,3 +55,4 @@
 - [x] Čtyři nová varování z auditu: datum firmy chráněné při založení i úpravě; neaktivní nabídky vyloučené z karet, odemčení i uložených výsledků včetně počtů a stránkování. Čtyři uložené živé regresní testy prošly pro Free/Premium před i po deaktivaci (16 běhů), stávající testy 105/105; bez změn vzhledu, AI, plateb a skutečných uživatelských dat.
 
 - [ ] Spuštění: pořadí kroků v docs/launch/2026-12-25_next-steps-to-launch.md (A dokončit web → B povinný audit → C publikace po schválení). Čeká na majitele: limit AI kreditů, limity, právní texty, odesílací doména, ceny Premium, doména.
+- [x] Fáze 1H-B (26. 12. 2026): i18next 26.3.4, ws 8.23.4, lodash 4.18.1, webový zod odebrán, react-router-dom 7.18.5 – pět samostatných commitů, po každém 105 testů, sestavení a kontrola v prohlížeči; kontrola závislostí bez nálezu. Serverový Zod beze změny. Report: docs/security/2026-12-26_phase1h-b-report.md
