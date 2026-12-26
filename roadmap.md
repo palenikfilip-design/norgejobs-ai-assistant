@@ -60,3 +60,6 @@
 - [x] V1.1: kontrolní bod e51216b, skutečné statistiky bez výchozí cache, čas computed_at, zelený přírůstek s AA kontrastem; označené grafické ukázky a sjednocené karty průvodců. 109 testů, živá čísla a simulace výpadku/obnovy, CS/EN a 1280/820/390/320 px ověřeny. Report: docs/visual/2026-12-26_v1-1.md; podstránky a AI beze změny.
 
 - [x] Fáze 2B krok 1: samostatný aktivní katalog podle země, stránkování, přesné počty, bezpečné karty bez AI skóre; regrese Free/Premium a doporučení.
+
+- [ ] Fáze 2B.2: vícejazyčné textové hledání cs/en/sk/de/hu/uk/ro/pl — větší rozšíření vyhodnocování, společný slovník a indexování čekají na schválení návrhu; bez AI a bez zpřístupnění nedokončených jazykových verzí.
+- [ ] Budoucí samostatná funkce Work Eligibility: občanství, země pobytu, pracovní oprávnění a jeho územní platnost, cílová země zaměstnání a podpora zaměstnavatele. Jazyk není občanství ani oprávnění; nyní bez nových profilových polí, právních pravidel zemí a automatického vylučování.
