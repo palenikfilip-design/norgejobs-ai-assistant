@@ -13,75 +13,38 @@ import fjordPhoto from "@/assets/landscapes/fjord.jpg.asset.json";
 
 import logoAsset from "@/assets/leslie-ai-norgejobs-logo.png.asset.json";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  type LeslieStats,
-  STATIC_STATS_FALLBACK,
-  hasStatNumbers,
-  readCachedStats,
-  writeCachedStats,
-  showNewestJobs,
-  mergeStats,
-} from "@/data/statsFallback";
+import { useQuery } from "@tanstack/react-query";
+import { parseLandingStats, isLandingSnapshotStale } from "@/lib/landingStats";
 
 // Feature flag for testimonials section (flip to true once we have real ones)
 const SHOW_TESTIMONIALS = false;
-
-/** Lightweight count-up: animates from 0 → value over ~1s using rAF. */
-function CountUp({ value, locale }: { value: number | null; locale: string }) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    if (value == null) return;
-    const start = performance.now();
-    const duration = 1000;
-    let raf = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      // ease-out cubic
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(Math.round(value * eased));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-  if (value == null) return <span>—</span>;
-  return <span>{display.toLocaleString(locale)}</span>;
-}
 
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useUser();
   const { t, i18n } = useTranslation();
-  // Start from the browser's last good copy (or the baked-in floor) so the
-  // counters are never empty, then refresh from the live endpoint.
-  const [stats, setStats] = useState<LeslieStats>(() => readCachedStats() ?? STATIC_STATS_FALLBACK);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Hard client-side cap so a hanging backend never blocks the page.
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    supabase.functions
-      .invoke("get-leslie-stats", { signal: controller.signal })
-      .then(({ data, error }) => {
-        if (cancelled || error) return;
-        const fresh = data as LeslieStats | null;
-        if (hasStatNumbers(fresh)) {
-          setStats((previous) => {
-            const merged = mergeStats(previous, fresh);
-            writeCachedStats(merged);
-            return merged;
-          });
-        }
-      })
-      .catch(() => {})
-      .finally(() => clearTimeout(timer));
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, []);
+  const statsQuery = useQuery({
+    queryKey: ["landing-stats-v1.1"],
+    queryFn: async ({ signal }) => {
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      signal.addEventListener("abort", abort, { once: true });
+      const timer = setTimeout(abort, 8000);
+      try {
+        const { data, error } = await supabase.functions.invoke("get-leslie-stats", { signal: controller.signal });
+        if (error) throw error;
+        return parseLandingStats(data);
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", abort);
+      }
+    },
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+  });
+  const stats = statsQuery.data;
 
   // The catalogue is for signed-in users only: the search field keeps what the visitor
   // typed for this browser tab and leads to registration.
@@ -124,12 +87,12 @@ const Index = () => {
     { name: "Nora", role: t("landing.guideNora"), image: noraPortrait.url, main: false },
   ];
 
-  // Show the real catalog size; enrichment progress is shown as a subtitle.
-  const jobCount = stats.total_active_jobs ?? stats.quality_active_jobs ?? STATIC_STATS_FALLBACK.total_active_jobs ?? 0;
-  const qualityCount = stats.quality_active_jobs ?? null;
-  const companies = stats.active_companies ?? STATIC_STATS_FALLBACK.active_companies ?? 0;
-  const countries = stats.countries_covered ?? STATIC_STATS_FALLBACK.countries_covered ?? 0;
-  const sources = stats.active_sources ?? 9;
+  const jobCount = stats?.total_active_jobs;
+  const qualityCount = stats?.quality_active_jobs;
+  const companies = stats?.active_companies;
+  const countries = stats?.countries_covered;
+  const sources = stats?.active_sources;
+  const formatCount = (value: number | undefined) => value == null ? "—" : value.toLocaleString(numberLocale);
 
   const steps = [
     { num: "1", icon: MessagesSquare, title: t("landing.step1Title"), desc: t("landing.step1Desc") },
@@ -137,20 +100,15 @@ const Index = () => {
       num: "2",
       icon: Search,
       title: t("landing.step2Title"),
-      desc: t("landing.step2Desc", { sources, companies: companies ?? "—" }),
+      desc: t("landing.step2Desc", { sources: sources ?? "—", companies: companies ?? "—" }),
     },
     { num: "3", icon: CheckCircle2, title: t("landing.step3Title"), desc: t("landing.step3Desc") },
   ];
 
-  // "Updated X minutes ago" caption
-  const updatedCaption = (() => {
-    if (!stats?.last_ingest_run) return null;
-    const ts = new Date(stats.last_ingest_run).getTime();
-    if (Number.isNaN(ts)) return null;
-    const minutes = Math.max(0, Math.round((Date.now() - ts) / 60000));
-    if (minutes < 1) return t("landing.updatedJustNow");
-    return t("landing.updatedAgo", { minutes });
-  })();
+  const snapshotStale = stats ? isLandingSnapshotStale(stats) : false;
+  const updatedCaption = stats?.computed_at
+    ? t("landing.snapshotUpdated", { date: new Date(stats.computed_at).toLocaleString(numberLocale, { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) })
+    : t("landing.snapshotUndated");
 
   return (
     <div className="min-h-screen landing-reference">
@@ -273,19 +231,29 @@ const Index = () => {
 
           {/* Market statistics — live figures from the server snapshot */}
           <div className="relative rounded-2xl landing-panel border px-4 py-4 md:px-6 landing-reference__stats" data-testid="landing-stats">
+            {!stats ? (
+              <div className="landing-reference__stats-status" role="status" aria-live="polite">
+                {statsQuery.isPending ? (
+                  <><span className="landing-reference__stats-skeleton" aria-hidden="true" /><span>{t("landing.statsLoading")}</span></>
+                ) : (
+                  <><span>{t("landing.statsUnavailable")}</span><Button variant="outline" className="landing-panel-soft text-primary-foreground" onClick={() => statsQuery.refetch()}>{t("landing.statsRetry")}</Button></>
+                )}
+              </div>
+            ) : (
             <dl className="grid grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-4 text-center lg:text-left lg:divide-x lg:divide-primary-foreground/15">
               <div className="lg:pr-4">
                 <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
-                  <CountUp value={jobCount} locale={numberLocale} />
+                  {formatCount(jobCount)}
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.statsActive")}</dt>
                 {qualityCount != null && jobCount != null && qualityCount < jobCount && (
                   <div className="mt-0.5 text-primary-foreground/75 text-xs">{t("landing.qualitySubtitle", { count: qualityCount })}</div>
                 )}
               </div>
-              {showNewestJobs(stats) && (
+              {stats.jobs_today != null && (
                 <div data-testid="newest-jobs-counter" className="lg:px-4 min-w-0">
-                  <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none whitespace-nowrap">
+                  <dd className="landing-reference__growth font-display font-bold text-2xl md:text-3xl leading-none whitespace-nowrap">
+                    <TrendingUp className="w-5 h-5" aria-hidden="true" />
                     +{stats.jobs_today?.toLocaleString(numberLocale)}
                   </dd>
                   <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.newJobsLast24Hours")}</dt>
@@ -293,23 +261,24 @@ const Index = () => {
               )}
               <div className="lg:px-4">
                 <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
-                  <CountUp value={countries} locale={numberLocale} />
+                  {formatCount(countries)}
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.countriesLabel")}</dt>
               </div>
               <div className="lg:px-4">
                 <dd className="font-display font-bold text-primary-foreground text-2xl md:text-3xl leading-none">
-                  <CountUp value={companies} locale={numberLocale} />
+                  {formatCount(companies)}
                 </dd>
                 <dt className="mt-1 text-primary-foreground/85 text-sm">{t("landing.employersLabel")}</dt>
               </div>
               {updatedCaption && (
                 <div className="col-span-2 lg:col-span-1 lg:pl-4 flex items-center justify-center lg:justify-start gap-2 text-sm text-primary-foreground/85">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary-foreground shrink-0" aria-hidden="true" />
-                  {updatedCaption}
+                  <span className="w-2.5 h-2.5 rounded-full landing-reference__snapshot-dot shrink-0" aria-hidden="true" />
+                  <span><span className="block text-xs mb-1">{snapshotStale ? t("landing.snapshotOlder") : t("landing.snapshotLabel")}</span>{updatedCaption}</span>
                 </div>
               )}
             </dl>
+            )}
           </div>
         </div>
       </section>
@@ -377,7 +346,7 @@ const Index = () => {
                 className="flex items-start gap-3 p-3"
               >
                 <f.icon className="w-9 h-9 text-red-accent shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <div className="px-4 pt-3">
+                <div className="px-4 pt-3 flex-1">
                   <h3 className="font-display font-bold text-foreground mb-1">{f.title}</h3>
                   <p className="text-sm text-foreground/90">{f.desc}</p>
                 </div>
@@ -402,7 +371,16 @@ const Index = () => {
                 </div>
               </div>
               <div className="px-6 pb-6 flex flex-col gap-4 flex-1">
+                <span className="landing-reference__demo-label">{t("landing.demoLabel")}</span>
                 <p className="text-primary-foreground/90">{t("landing.chanceDesc")}</p>
+                <div className="landing-reference__skills" aria-label={t("landing.demoSkillsLabel")}>
+                  {["demoLanguage", "demoExperience", "demoCertificates"].map((key, index) => (
+                    <div key={key} className="landing-reference__skill">
+                      <span>{t(`landing.${key}`)}</span>
+                      <div className="landing-reference__skill-track" aria-hidden="true"><span style={{ width: `${[78, 60, 42][index]}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
                 <Link to="/signup" className="mt-auto font-bold text-primary-foreground hover:underline underline-offset-4 inline-flex items-center gap-1">
                   {t("landing.chanceLink")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
@@ -413,7 +391,13 @@ const Index = () => {
                 <TrendingUp className="w-7 h-7 text-red-accent shrink-0" aria-hidden="true" />
                 {t("landing.planTitle")}
               </h2>
+              <span className="landing-reference__demo-label landing-reference__demo-label--light">{t("landing.demoLabel")}</span>
               <p className="text-foreground/90">{t("landing.planDesc")}</p>
+              <ol className="landing-reference__plan-steps">
+                {["demoPlanProfile", "demoPlanCompare", "demoPlanNext"].map((key, index) => (
+                  <li key={key}><span aria-hidden="true">{index + 1}</span><span>{t(`landing.${key}`)}</span></li>
+                ))}
+              </ol>
               <Button asChild className="mt-auto rounded-full bg-accent-gradient text-accent-foreground hover:opacity-90 font-bold">
                 <Link to="/signup">{t("landing.planBtn")}</Link>
               </Button>
@@ -429,7 +413,7 @@ const Index = () => {
             {guides.map((g) => (
               <li key={g.name} className={`landing-card overflow-hidden flex flex-col landing-reference__guide ${g.main ? "ring-2 ring-red-accent" : ""}`}>
                 <img src={g.image} alt={g.name} loading="lazy" width={230} height={132} className="landing-reference__guide-photo" />
-                <div className="px-4 pt-3">
+                <div className="px-4 pt-3 flex-1">
                   <h3 className="font-display text-xl font-bold text-foreground">{g.name}</h3>
                   <p className="text-sm text-foreground/90">{g.role}</p>
                 </div>
