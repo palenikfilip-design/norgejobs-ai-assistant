@@ -33,6 +33,7 @@ const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, on
   const catalog = extras.catalog ?? null;
   const payRef = usePayReference();
   const payLine = useMemo(() => buildPayLine({
+    pay: catalog?.pay, targetCurrency: payRef.targetCurrency, rateDates: payRef.rateDates, language: i18n.language,
     salaryText: catalog?.salary ?? null,
     salaryMin: catalog?.salary_min,
     salaryMax: catalog?.salary_max,
@@ -92,6 +93,8 @@ const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, on
             <Banknote className="w-4 h-4 text-accent" />
             <span className={`font-semibold text-sm ${payLine.kind === "none" ? "text-muted-foreground italic" : "text-foreground"}`}>{payLine.text}</span>
           </div>
+          {payLine.conversion && <p className="text-xs text-muted-foreground mt-1">{payLine.conversion}</p>}
+          {payLine.note && <p className="text-xs text-muted-foreground mt-1" role="note">{payLine.note}</p>}
         </div>
 
         {tags.length > 0 && (

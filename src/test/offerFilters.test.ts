@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultFilters } from "@/types/jobFilters";
 import { catalogFiltersFromParams, catalogFiltersToParams, defaultQuickFilters, offerFilterRequest } from "@/lib/offerFilters";
-import { HOURS_PER_MONTH } from "@/lib/jobPay";
 
 describe("shared offer filters", () => {
   it("sends nothing when no filter is set", () => {
@@ -13,11 +12,15 @@ describe("shared offer filters", () => {
       { countries: ["Norway"], categories: ["hospitality"], type: "seasonal", facets: ["winter", "immediate"] });
     expect(request).toEqual({ kind: "server", payload: {
       countries: ["Norway"], categories: ["hospitality"], kind: "seasonal", job_type: "part_time", facets: ["winter", "immediate"],
-      region: "Oslo", pay_min: 2000, pay_max: 3000, professions: ["cook", "driver"] } });
+      region: "Oslo", pay_min: 2000, pay_max: 3000, pay_unit: "month", pay_currency: "EUR", pay_unknown: false, professions: ["cook", "driver"] } });
   });
-  it("converts an hourly pay range to euros per month", () => {
+  it("keeps hourly pay hourly without assuming working hours", () => {
     const request = offerFilterRequest({ ...defaultFilters, salaryMin: 15, salaryType: "hourly" }, defaultQuickFilters);
-    expect(request).toEqual({ kind: "server", payload: { pay_min: Math.round(15 * HOURS_PER_MONTH) } });
+    expect(request).toEqual({ kind: "server", payload: { pay_min: 15, pay_unit: "hour", pay_currency: "EUR", pay_unknown: false } });
+  });
+  it("sends yearly unit, chosen currency and explicit unknown inclusion", () => {
+    expect(offerFilterRequest({ ...defaultFilters, salaryMin: 600000, salaryType: "yearly", salaryCurrency: "CZK", includeUnknownSalary: true }, defaultQuickFilters))
+      .toEqual({ kind: "server", payload: { pay_min: 600000, pay_unit: "year", pay_currency: "CZK", pay_unknown: true } });
   });
   it("filters languages by documented ISO codes and benefits by general tags", () => {
     const request = offerFilterRequest({ ...defaultFilters,
@@ -46,6 +49,12 @@ describe("shared offer filters", () => {
     expect(params.get("catalogQuery")).toBe("x");
     expect(catalogFiltersFromParams(params)).toEqual(state);
     expect([...catalogFiltersToParams(params, { quick: defaultQuickFilters, filters: defaultFilters }).keys()].sort()).toEqual(["catalogPage", "catalogQuery", "mode"]);
+  });
+  it("keeps currency, annual unit and unknown inclusion in the address", () => {
+    const state = { quick: defaultQuickFilters, filters: { ...defaultFilters, salaryCurrency: "NOK", salaryType: "yearly" as const, salaryMin: 36000, includeUnknownSalary: true } };
+    const params = catalogFiltersToParams(new URLSearchParams("mode=catalog"), state);
+    expect(params.get("payCurrency")).toBe("NOK");
+    expect(catalogFiltersFromParams(params)).toEqual(state);
   });
   it("ignores invalid values typed into the address", () => {
     const state = catalogFiltersFromParams(new URLSearchParams("catalogKind=x&catalogFacets=winter,bad&catalogCategory=Bad%20One,tech&catalogPayMin=-5&catalogJobType=Anything"));

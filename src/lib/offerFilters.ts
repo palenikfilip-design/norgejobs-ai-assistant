@@ -1,6 +1,6 @@
 import { defaultFilters, type JobFilters } from "@/types/jobFilters";
 import { QUICK_FACETS, type QuickFacet } from "@/lib/jobFacts";
-import { HOURS_PER_MONTH } from "@/lib/jobPay";
+import { PAY_CURRENCIES } from "@/lib/jobPay";
 
 /** Compact filters above the list. Kept here so both search modes share one shape. */
 export interface QuickFilters {
@@ -23,7 +23,10 @@ export interface OfferFilterPayload {
   facets?: QuickFacet[];
   job_type?: "full_time" | "part_time" | "remote";
   region?: string;
-  /** EUR per month. */
+  /** Original-unit amount in the explicitly chosen currency. */
+  pay_unit?: "hour" | "month" | "year";
+  pay_currency?: string;
+  pay_unknown?: boolean;
   pay_min?: number;
   pay_max?: number;
   professions?: string[];
@@ -47,9 +50,9 @@ export const FILTERABLE_BONUSES = ["accommodation", "food", "company_car", "trav
 
 const JOB_TYPES: Record<string, OfferFilterPayload["job_type"]> = { "full-time": "full_time", "part-time": "part_time", remote: "remote" };
 const ID = /^[a-z][a-z_]{0,59}$/;
-const eurPerMonth = (value: number | undefined, unit: JobFilters["salaryType"]): number | undefined =>
+const payAmount = (value: number | undefined): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value > 0
-    ? Math.min(1_000_000, Math.round(unit === "hourly" ? value * HOURS_PER_MONTH : value)) : undefined;
+    ? Math.min(1_000_000, value) : undefined;
 
 export function offerFilterRequest(filters: JobFilters, quick: QuickFilters): OfferFilterRequest {
   const payload: OfferFilterPayload = {};
@@ -79,10 +82,15 @@ export function offerFilterRequest(filters: JobFilters, quick: QuickFilters): Of
 
   const region = filters.location.replace(/\s+/g, " ").trim().slice(0, 80);
   if (region) payload.region = region;
-  const min = eurPerMonth(filters.salaryMin, filters.salaryType);
-  const max = eurPerMonth(filters.salaryMax, filters.salaryType);
+  const min = payAmount(filters.salaryMin);
+  const max = payAmount(filters.salaryMax);
   if (min !== undefined) payload.pay_min = min;
   if (max !== undefined) payload.pay_max = max;
+  if (min !== undefined || max !== undefined) {
+    payload.pay_unit = filters.salaryType === "hourly" ? "hour" : filters.salaryType === "yearly" ? "year" : "month";
+    payload.pay_currency = filters.salaryCurrency ?? "EUR";
+    payload.pay_unknown = filters.includeUnknownSalary === true;
+  }
   if (min !== undefined && max !== undefined && min > max) return { kind: "impossible" };
 
   const professions = filters.professionCategories.filter(p => ID.test(p)).slice(0, 10);
@@ -100,7 +108,7 @@ export function offerFilterRequest(filters: JobFilters, quick: QuickFilters): Of
 const P = {
   categories: "catalogCategory", kind: "catalogKind", facets: "catalogFacets", jobType: "catalogJobType",
   region: "catalogRegion", payMin: "catalogPayMin", payMax: "catalogPayMax", payUnit: "catalogPayUnit", professions: "catalogProfession",
-  languages: "catalogLanguage", bonuses: "catalogBenefit",
+  languages: "catalogLanguage", bonuses: "catalogBenefit", payCurrency: "catalogPayCurrency", payUnknown: "catalogPayUnknown",
 } as const;
 const list = (v: string | null) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
 const amount = (v: string | null): number | undefined => {
@@ -127,7 +135,9 @@ export function catalogFiltersFromParams(params: URLSearchParams): CatalogFilter
       location: (params.get(P.region) ?? "").slice(0, 80),
       salaryMin: amount(params.get(P.payMin)),
       salaryMax: amount(params.get(P.payMax)),
-      salaryType: params.get(P.payUnit) === "hourly" ? "hourly" : "monthly",
+      salaryType: params.get(P.payUnit) === "hourly" ? "hourly" : params.get(P.payUnit) === "yearly" ? "yearly" : "monthly",
+      ...(PAY_CURRENCIES.includes((params.get(P.payCurrency) ?? params.get("payCurrency")) as typeof PAY_CURRENCIES[number]) ? { salaryCurrency: (params.get(P.payCurrency) ?? params.get("payCurrency"))! } : {}),
+      ...(params.get(P.payUnknown) === "1" ? { includeUnknownSalary: true } : {}),
       professionCategories: list(params.get(P.professions)).filter(p => ID.test(p)).slice(0, 10),
       // The catalog documents no level, so the address keeps the language only.
       languages: [...new Set(list(params.get(P.languages)).filter(l => LANGUAGE_CODES[l]))].map(language => ({ language, level: "" })),
@@ -147,7 +157,10 @@ export function catalogFiltersToParams(prev: URLSearchParams, { filters, quick }
   put(P.region, filters.location);
   put(P.payMin, filters.salaryMin ? String(filters.salaryMin) : "");
   put(P.payMax, filters.salaryMax ? String(filters.salaryMax) : "");
-  put(P.payUnit, filters.salaryType === "hourly" && (filters.salaryMin || filters.salaryMax) ? "hourly" : "");
+  put(P.payUnit, filters.salaryType !== "monthly" && (filters.salaryMin || filters.salaryMax) ? filters.salaryType : "");
+  put(P.payCurrency, filters.salaryCurrency && filters.salaryCurrency !== "EUR" ? filters.salaryCurrency : "");
+  put(P.payUnknown, filters.includeUnknownSalary ? "1" : "");
+  if (filters.salaryCurrency) next.set("payCurrency",filters.salaryCurrency);
   put(P.professions, filters.professionCategories.join(","));
   put(P.languages, filters.languages.map(l => l.language).filter(l => LANGUAGE_CODES[l]).join(","));
   put(P.bonuses, filters.bonuses.filter(b => FILTERABLE_BONUSES.includes(b)).join(","));

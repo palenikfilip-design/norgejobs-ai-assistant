@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Search, ChevronDown, ChevronUp, X, Plus, MapPin, DollarSign, Globe, Languages, Briefcase, Gift, Home, Plane, Wifi, Building2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FILTERABLE_BONUSES, LANGUAGE_CODES } from "@/lib/offerFilters";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,11 @@ import {
 } from "@/constants/jobRequirements";
 import { COUNTRIES, COUNTRY_FLAGS } from "@/constants/countries";
 import { JOB_SOURCE_CATALOG } from "@/data/jobSources";
+
+import { useSearchParams } from "react-router-dom";
+import { usePayReference } from "@/hooks/usePayReference";
+import { PAY_CURRENCIES } from "@/lib/jobPay";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface JobFiltersPanelProps {
   filters: JobFilters;
@@ -52,6 +57,9 @@ const SCOPE_TABS: { value: JobFilters["sourceScope"]; label: string; icon: typeo
 const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, totalJobsCount, loading = false, userCountry, professionOptions = [], variant = "recommended" }: JobFiltersPanelProps) => {
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const payRef = usePayReference();
+  const unknownId = useId();
   const catalog = variant === "catalog";
   // Open the extra filters when one of them is already set, so an active filter is never hidden.
   const [showAdvanced, setShowAdvanced] = useState(() => !!(filters.location || filters.salaryMin || filters.salaryMax || filters.countries.length
@@ -65,7 +73,7 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
   const [showCustomCountryInput, setShowCustomCountryInput] = useState(false);
 
   const updateFilter = (key: keyof JobFilters, value: any) => {
-    onFiltersChange({ ...filters, [key]: value });
+    onFiltersChange({ ...filters, salaryCurrency: filters.salaryCurrency ?? payRef.targetCurrency, [key]: value });
   };
 
   const addCountry = (country: string) => {
@@ -265,35 +273,31 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
               <Input type="text" placeholder="e.g. Oslo, Berlin, Zurich" value={filters.location} onChange={(e) => updateFilter("location", e.target.value)} onKeyDown={handleKeyDown} className="h-10 bg-background border-border text-foreground" />
             </div>
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-semibold text-foreground flex items-center gap-2"><DollarSign size={16} className="text-accent" />Salary range</label>
-                <div className="flex bg-muted rounded-lg p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => updateFilter("salaryType", "monthly")}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                      filters.salaryType === "monthly"
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >€/month</button>
-                  <button
-                    type="button"
-                    onClick={() => updateFilter("salaryType", "hourly")}
-                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                      filters.salaryType === "hourly"
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >€/hour</button>
-                </div>
+              <label className="text-sm font-semibold text-foreground flex items-center gap-2 mb-2"><DollarSign size={16} className="text-accent" />{t("filters.salaryTitle")}</label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                <Select value={filters.salaryCurrency ?? payRef.targetCurrency} onValueChange={currency => {
+                  onFiltersChange({ ...filters, salaryCurrency: currency });
+                  if (!catalog) setParams(prev => { const next = new URLSearchParams(prev); next.set("payCurrency",currency); return next; });
+                }}>
+                  <SelectTrigger aria-label={t("filters.currency")} className="h-10 w-28"><SelectValue /></SelectTrigger>
+                  <SelectContent>{PAY_CURRENCIES.map(currency => <SelectItem key={currency} value={currency} disabled={currency !== "CZK" && !payRef.ratesCzk[currency]}>{currency}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select value={filters.salaryType} onValueChange={v => updateFilter("salaryType",v)}>
+                  <SelectTrigger aria-label={t("filters.payUnit")} className="h-10 w-40"><SelectValue /></SelectTrigger>
+                  <SelectContent>{["hourly","monthly","yearly"].map(unit => <SelectItem key={unit} value={unit}>{t("filters."+unit)}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
               <div className="flex gap-4 items-center">
-                <Input type="number" placeholder="Min" value={filters.salaryMin || ""} onChange={(e) => updateFilter("salaryMin", e.target.value ? Number(e.target.value) : undefined)} className="h-10 w-28 bg-background border-border text-foreground" />
+                <Input type="number" aria-label={t("filters.payMin")} placeholder="Min" min={0} step="any" value={filters.salaryMin || ""} onChange={(e) => updateFilter("salaryMin", e.target.value ? Number(e.target.value) : undefined)} className="h-10 w-28 bg-background border-border text-foreground" />
                 <span className="text-muted-foreground">–</span>
-                <Input type="number" placeholder="Max" value={filters.salaryMax || ""} onChange={(e) => updateFilter("salaryMax", e.target.value ? Number(e.target.value) : undefined)} className="h-10 w-28 bg-background border-border text-foreground" />
+                <Input type="number" aria-label={t("filters.payMax")} placeholder="Max" min={0} step="any" value={filters.salaryMax || ""} onChange={(e) => updateFilter("salaryMax", e.target.value ? Number(e.target.value) : undefined)} className="h-10 w-28 bg-background border-border text-foreground" />
               </div>
-              <p className="text-xs text-muted-foreground mt-2">{t("filters.payNote")}</p>
+              <div className="flex gap-2 items-start mt-3">
+                <Checkbox id={unknownId} checked={filters.includeUnknownSalary === true} onCheckedChange={v => updateFilter("includeUnknownSalary",v === true)} />
+                <label htmlFor={unknownId} className="text-xs text-foreground">{t("filters.includeUnknownPay")}</label>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2" role="note">{t("filters.payNote")}</p>
+              <p className="text-xs text-muted-foreground mt-1" role="note">{t("filters.currencyNote")}</p>
             </div>
           </div>
 

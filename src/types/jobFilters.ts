@@ -7,7 +7,9 @@ export interface JobFilters {
   jobType: string;
   salaryMin?: number;
   salaryMax?: number;
-  salaryType: "monthly" | "hourly";
+  salaryType: "monthly" | "hourly" | "yearly";
+  salaryCurrency?: string;
+  includeUnknownSalary?: boolean;
   languages: LanguageFilter[];
   experienceLevel: string;
   professionCategories: string[];

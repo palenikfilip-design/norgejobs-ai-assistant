@@ -27,7 +27,8 @@ function OpenCatalogCard({ job }: { job: CatalogJob }) {
   const { t, i18n } = useTranslation();
   const ref = usePayReference();
   const c = job.catalog;
-  const pay = buildPayLine({ salaryText: c?.salary, salaryMin: c?.salary_min, salaryMax: c?.salary_max, currency: c?.currency,
+  const pay = buildPayLine({
+    pay: c?.pay, targetCurrency: ref.targetCurrency, rateDates: ref.rateDates, language: i18n.language, salaryText: c?.salary, salaryMin: c?.salary_min, salaryMax: c?.salary_max, currency: c?.currency,
     country: job.country, category: c?.display_category, ratesCzk: ref.ratesCzk, minimumWages: ref.minimumWages });
   const tags = c ? jobTags({ beginnerFriendly: c.beginner_friendly, englishOk: c.english_ok, accommodation: c.accommodation, languages: c.languages_required, benefitTags: c.benefit_tags,
     seasonKind: c.season_kind, seasonYears: c.season_years }, i18n.language.startsWith("en") ? "en" : "cs") : [];
@@ -39,8 +40,10 @@ function OpenCatalogCard({ job }: { job: CatalogJob }) {
     <p className="flex items-center gap-1 text-sm text-muted-foreground my-3"><MapPin className="w-3.5 h-3.5" />{placeLine(job.city, job.country)}</p>
     <div className="bg-secondary/50 rounded-lg p-3 mb-3 flex items-center gap-1.5" data-testid="pay-line">
       <Banknote className="w-4 h-4 text-accent" /><span className="font-semibold text-sm">{pay.text}</span>
-      {pay.kind === "minimum" && <a href={pay.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">{t("catalog.source")}</a>}
+
     </div>
+    {pay.conversion && <p className="text-xs text-muted-foreground mb-3">{pay.conversion}</p>}
+    {pay.note && <p className="text-xs text-muted-foreground mb-3" role="note">{pay.note}</p>}
     <div className="flex flex-wrap gap-1.5 mb-3">{tags.map(tag => <span key={tag} className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground border border-border">{tag}</span>)}</div>
     {job.description && <p className="text-sm text-foreground/80 whitespace-pre-wrap mb-3">{job.description}</p>}
     <div className="flex flex-wrap gap-2">

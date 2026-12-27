@@ -14,7 +14,10 @@ import { toUserAccess, type UserAccess } from "@/hooks/useUserAccess";
  * after the server confirms an unlock.
  */
 
+import { readDocumentedPay, type DocumentedPay } from "@/lib/jobPay";
+
 export interface CatalogFacts {
+  pay?: DocumentedPay | null;
   salary: string | null;
   salary_min: number | null;
   salary_max: number | null;
@@ -92,6 +95,7 @@ export function matchFromServer(raw: unknown): LiveMatch {
     view_count: num(r.view_count) ?? 0,
     created_at: str(r.created_at),
     catalog: hasCatalog ? {
+      pay: readDocumentedPay(r.pay),
       salary: str(r.salary),
       salary_min: num(r.salary_min),
       salary_max: num(r.salary_max),

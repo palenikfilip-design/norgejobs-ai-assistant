@@ -76,3 +76,6 @@
 
 - [x] Filtry ověřeny pro Premium, zaměstnavatele a Leslie (27. 12. 2026): opraveny firemní nabídky ve filtrech (jazyky názvem, strava/doprava, nástup ihned), mzda v hledání Leslie (jen doložená), doplněno upozornění u rychlých filtrů, zdvojená země na kartě; 151 testů + 4 testy Leslie + živé testy Free/Premium/zaměstnavatel. Report: docs/development/2026-12-27_filters-premium-employer-leslie-report.md
 - [ ] Po obnovení AI: ověřit skutečnou odpověď Leslie s filtry; přeložit hlášku chatu při pozastavené AI; zobrazit „food/transport“ u odemčené firemní nabídky česky
+
+- [ ] Fáze 2B.3B.2: Premium regrese, audit mzdových dat, měnové přepočty a společné finanční filtry; AI zachovat pozastavenou.
+- [ ] Budoucí samostatné funkce (nyní neimplementovat): dostupnost mezd při sběru/obohacení, životní náklady, ověřená čistá mzda, kupní síla, jazykové úrovně a rozšíření profesí po získání dat.

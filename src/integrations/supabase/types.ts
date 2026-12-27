@@ -1778,9 +1778,10 @@ export type Database = {
           updated_at: string
           url: string
           view_count: number
+          job_pay_facts: Json | null
           job_preview: Json | null
         }
-        ComputedFields: "job_preview"
+        ComputedFields: "job_pay_facts" | "job_preview"
         Insert: {
           accommodation?: string | null
           additional_locations?: NonNullable<Json>
@@ -2625,6 +2626,15 @@ export type Database = {
         Returns: Json
       }
       job_full_access: { Args: { _uid: string }; Returns: boolean }
+      job_pay_facts: {
+        Args: {
+          j: Omit<
+            Database["public"]["Tables"]["public_jobs"]["Row"],
+            Database["public"]["Tables"]["public_jobs"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       job_preview: {
         Args: {
           j: Omit<
@@ -2660,6 +2670,16 @@ export type Database = {
         Returns: string[]
       }
       owns_company: { Args: { _company_id: string }; Returns: boolean }
+      pay_filter_matches: {
+        Args: {
+          f: Json
+          j: Omit<
+            Database["public"]["Tables"]["public_jobs"]["Row"],
+            Database["public"]["Tables"]["public_jobs"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       record_daily_job_view: { Args: Record<PropertyKey, never>; Returns: Json }
       refresh_leslie_stats: {
         Args: Record<PropertyKey, never>

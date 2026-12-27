@@ -83,6 +83,7 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
   const lang = (i18n.resolvedLanguage || i18n.language || "cs").startsWith("en") ? "en" : "cs";
   const payRef = usePayReference();
   const payLine = useMemo(() => buildPayLine({
+    pay: catalog?.pay, targetCurrency: payRef.targetCurrency, rateDates: payRef.rateDates, language: i18n.language,
     salaryText: catalog?.salary ?? (job.salary && !/not specified/i.test(job.salary) ? job.salary : null),
     salaryMin: catalog?.salary_min,
     salaryMax: catalog?.salary_max,
@@ -307,18 +308,15 @@ const EnhancedJobCard = ({ job, index, userCurrency = "CZK", onGenerateCoverLett
             </div>
           )}
 
-          {/* Pay in CZK per hour */}
+          {/* Documented original pay, currency-only conversion */}
           <div className="bg-secondary/50 rounded-lg p-3 mb-3" data-testid="pay-line">
             <div className="flex items-center gap-1.5">
               <Banknote className="w-4 h-4 text-accent" />
               <span className={`font-semibold text-sm ${payLine.kind === "none" ? "text-muted-foreground italic" : "text-foreground"}`}>{payLine.text}</span>
-              <InfoTooltip content={payLine.kind === "minimum"
-                ? `Inzerát plat neuvádí. Zobrazujeme minimum pro tuto zemi/obor (${payLine.year}), přepočteno denním kurzem ČNB.`
-                : "Přepočteno denním kurzem ČNB. Měsíční a roční částky jsou přepočtené na hodinu při 40 h týdně (cca)."} />
-              {payLine.kind === "minimum" && (
-                <a href={payLine.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground">zdroj</a>
-              )}
+              <InfoTooltip content="Původní nabízená mzda. Orientační směna zachovává jednotku; kurz ČNB nejvýše 7 dní starý." />
             </div>
+            {payLine.conversion && <p className="text-xs text-muted-foreground mt-1">{payLine.conversion}</p>}
+            {payLine.note && <p className="text-xs text-muted-foreground mt-1" role="note">{payLine.note}</p>}
           </div>
 
           {tags.length > 0 && (

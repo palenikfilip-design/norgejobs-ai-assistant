@@ -14,7 +14,11 @@ import { readChatError } from "@/lib/chatError";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 // A card as the server releases it: employer, link and summary only when `unlocked`.
+import { buildPayLine, readDocumentedPay, type DocumentedPay } from "@/lib/jobPay";
+import { usePayReference } from "@/hooks/usePayReference";
+
 interface JobCard {
+  pay?: DocumentedPay | null;
   job_id: string;
   unlocked?: boolean;
   region?: string | null;
@@ -67,6 +71,7 @@ function relativeCs(iso: string): string {
 const Chat = () => {
   const { user, supabaseUser, loading: authLoading } = useUser();
   const navigate = useNavigate();
+  const payReference = usePayReference();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -436,24 +441,10 @@ const Chat = () => {
                               {job.company ? `${job.company} · ` : ""}{job.location || [job.region, job.country].filter(Boolean).join(", ")}
                             </p>
                             {(() => {
-                              if (job.salary_normalized_eur) {
-                                return (
-                                  <p className="text-xs text-accent mt-0.5">
-                                    ~{job.salary_normalized_eur.toLocaleString()} €/měs
-                                  </p>
-                                );
-                              }
-                              if (job.salary_is_estimated && job.salary_estimated_eur) {
-                                return (
-                                  <p className="text-xs text-muted-foreground italic mt-0.5">
-                                    odhad ~{job.salary_estimated_eur.toLocaleString()} €/měs (plat neuveden)
-                                  </p>
-                                );
-                              }
-                              if (job.salary) {
-                                return <p className="text-xs text-accent mt-0.5">{job.salary}</p>;
-                              }
-                              return null;
+                              const pay = buildPayLine({ pay: readDocumentedPay(job.pay), ...payReference });
+                              return <><p className="text-xs text-accent mt-0.5">{pay.text}</p>
+                                {pay.conversion && <p className="text-xs text-muted-foreground">{pay.conversion}</p>}
+                                {pay.note && <p className="text-xs text-muted-foreground" role="note">{pay.note}</p>}</>;
                             })()}
                             {job.summary_cs && (
                               <p className="text-xs text-foreground/80 mt-1 line-clamp-2">{job.summary_cs}</p>

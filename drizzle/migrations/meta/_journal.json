@@ -274,6 +274,20 @@
       "when": 1798362542983,
       "tag": "0038_fast_required_languages",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798364005444,
+      "tag": "0039_documented_salary_units_and_currency_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798364276039,
+      "tag": "0040_fast_documented_salary_filter",
+      "breakpoints": true
     }
   ]
 }
