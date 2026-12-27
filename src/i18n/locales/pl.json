@@ -51,6 +51,13 @@
     "emptyQuery": "Żadna aktywna oferta nie pasuje do tego wyszukiwania. Spróbuj innego słowa lub kraju."
   },
   "dashboard": {
+    "noActivePresets": "Żadne preferencje nie są aktywne. Wybierz co najmniej jedne dla rekomendacji lub szukaj we Wszystkich ofertach.",
+    "presetsEmpty": "Nie masz jeszcze preferencji. Dodaj je dla rekomendacji lub szukaj we Wszystkich ofertach.",
+    "presetsHint": "Zaznacz preferencje, aby połączyć zapisane wyniki. Wszystkie oferty wyszukują niezależnie.",
+    "usePreset": "Użyj {{name}}",
+    "editPreset": "Edytuj preferencje",
+    "deletePreset": "Usuń preferencje",
+    "newPreset": "Nowe preferencje",
     "greeting": "Cześć {{name}}! 👋",
     "loadingMatches": "Ładuję Twoje dopasowania…",
     "loadError": "Nie udało się wczytać dopasowań. Spróbuj ponownie.",

@@ -67,4 +67,5 @@
 - [x] Fáze 2B.2: textové hledání v katalogu s osmijazyčným slovníkem zemí (30) a profesí (27), bez AI; 88 živých dotazů, 7 kontrol v prohlížeči, 127 testů. Omezení a připravené části v docs/development/2026-12-26_phase2b2-report.md. Maďarské, ukrajinské a rumunské rozhraní zůstává vypnuté.
 - [ ] Po Fázi 2B.2 zbývá: jazyková kontrola slovníku rodilými mluvčími, rozšíření slovníku profesí, hloubkový bezpečnostní audit nové tabulky a hledání (součást povinného auditu před spuštěním).
 
-- [ ] Fáze 2B.3A: praktický Premium test osmijazyčného hledání; sjednocení aktivních předvoleb, deduplikace a ochrana před starými odpověďmi; regrese a stručný report. Bez AI a publikace.
+- [x] Fáze 2B.3A dostupné výsledky: Premium osmijazyčné hledání, všechny aktivní předvolby včetně stránkování, bezpečné přepínání, Free/Premium prohlížeč a server, 138 testů; report docs/development/2026-12-27_phase2b3a-report.md.
+- [ ] Fáze 2B.3A překrývající se uložené výsledky: cílená změna jedinečnosti (uživatel/předvolba/URL) a serverového ukládání čeká na souhlas majitele; poté živý test rozdílných skóre a deduplikace. AI nespouštět.

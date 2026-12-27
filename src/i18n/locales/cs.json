@@ -51,6 +51,13 @@
     "emptyQuery": "Tomuto hledání neodpovídá žádná aktivní nabídka. Zkus jiné slovo nebo jinou zemi."
   },
   "dashboard": {
+    "noActivePresets": "Není aktivní žádná předvolba. Vyber alespoň jednu pro doporučené nabídky, nebo hledej ve Všech nabídkách.",
+    "presetsEmpty": "Zatím nemáš předvolby. Přidej předvolbu pro doporučené nabídky, nebo hledej ve Všech nabídkách.",
+    "presetsHint": "Zaškrtni předvolby pro společný výběr uložených výsledků. Všechny nabídky hledají nezávisle.",
+    "usePreset": "Použít {{name}}",
+    "editPreset": "Upravit předvolbu",
+    "deletePreset": "Smazat předvolbu",
+    "newPreset": "Nová předvolba",
     "greeting": "Ahoj {{name}}! 👋",
     "loadingMatches": "Načítám vaše shody…",
     "loadError": "Shody se nepodařilo načíst. Zkuste to znovu.",

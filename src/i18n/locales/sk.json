@@ -51,6 +51,13 @@
     "emptyQuery": "Tomuto hľadaniu nezodpovedá žiadna aktívna ponuka. Skús iné slovo alebo inú krajinu."
   },
   "dashboard": {
+    "noActivePresets": "Nie je aktívna žiadna predvoľba. Vyber aspoň jednu pre odporúčania alebo hľadaj vo Všetkých ponukách.",
+    "presetsEmpty": "Zatiaľ nemáš predvoľby. Pridaj jednu pre odporúčania alebo hľadaj vo Všetkých ponukách.",
+    "presetsHint": "Zaškrtni predvoľby pre spoločný výber uložených výsledkov. Všetky ponuky hľadajú nezávisle.",
+    "usePreset": "Použiť {{name}}",
+    "editPreset": "Upraviť predvoľbu",
+    "deletePreset": "Zmazať predvoľbu",
+    "newPreset": "Nová predvoľba",
     "greeting": "Ahoj {{name}}! 👋",
     "loadingMatches": "Načítavam vaše zhody…",
     "loadError": "Zhody sa nepodarilo načítať. Skúste to znova.",

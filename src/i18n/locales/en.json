@@ -51,6 +51,13 @@
     "emptyQuery": "No active offer matches this search. Try another word or country."
   },
   "dashboard": {
+    "noActivePresets": "No preset is active. Select at least one for recommendations, or search All offers.",
+    "presetsEmpty": "No presets yet. Add one for recommendations, or search All offers.",
+    "presetsHint": "Tick presets to combine their stored results. All offers searches independently.",
+    "usePreset": "Use {{name}}",
+    "editPreset": "Edit preset",
+    "deletePreset": "Delete preset",
+    "newPreset": "New preset",
     "greeting": "Hi {{name}}! 👋",
     "loadingMatches": "Loading your matches…",
     "loadError": "Your matches could not be loaded. Please try again.",

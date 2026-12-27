@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useUser } from "@/context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, Pencil } from "lucide-react";
 
 const PresetSwitcher = () => {
+  const { t } = useTranslation();
   const { user, togglePreset, deletePreset } = useUser();
   const navigate = useNavigate();
 
@@ -12,11 +14,11 @@ const PresetSwitcher = () => {
     <div className="space-y-2">
       {user.presets.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No presets yet — search runs on your profile alone. Add a preset to fine-tune results.
+          {t("dashboard.presetsEmpty")}
         </p>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Tick the presets you want to use right now. Untick to ignore — search keeps working without any preset.
+          {t("dashboard.presetsHint")}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -33,7 +35,7 @@ const PresetSwitcher = () => {
               <Checkbox
                 checked={p.active}
                 onCheckedChange={() => togglePreset(p.id)}
-                aria-label={`Use ${p.name}`}
+                aria-label={t("dashboard.usePreset", { name: p.name })}
               />
               <span className="text-sm font-medium text-foreground">{p.name}</span>
             </label>
@@ -41,7 +43,7 @@ const PresetSwitcher = () => {
               type="button"
               onClick={() => navigate(`/preset/edit/${p.id}`)}
               className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Edit preset"
+              aria-label={t("dashboard.editPreset")}
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
@@ -49,14 +51,14 @@ const PresetSwitcher = () => {
               type="button"
               onClick={() => deletePreset(p.id)}
               className="p-1 rounded-full hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-              aria-label="Delete preset"
+              aria-label={t("dashboard.deletePreset")}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         ))}
         <Button variant="outline" size="sm" onClick={() => navigate("/preset/new")} className="gap-1.5 h-8 rounded-full">
-          <Plus className="w-3.5 h-3.5" /> New Preset
+          <Plus className="w-3.5 h-3.5" /> {t("dashboard.newPreset")}
         </Button>
       </div>
     </div>

@@ -28,3 +28,5 @@
 - Manual whole-catalog browsing uses authenticated search_catalog_jobs with country/count/pagination, protected job_cards_for cards and the shared job_unlock lock/ledger; its independent URL state never drives matching or invents a score.
 
 - Catalog text search has one hand-edited dictionary (supabase/search/dictionary.json → generated seed → search_terms, normalised only by the database function search_normalize) and matches only fields a locked card shows; new languages or terms are data, never search-logic changes — avoids divergent copies and hidden-field oracles.
+
+- Recommended preset reads are query-keyed by user and all selected preset IDs, paged through get_my_matches, and never trigger AI; union cards retain an existing stored score and preserve per-preset groups — prevents stale selection races and invented scores.

@@ -2,9 +2,9 @@ import { useMemo, useState, useCallback, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { useUser, mergeProfilePreset } from "@/context/UserContext";
+import { useUser, mergeProfilePreset, type SearchPreset } from "@/context/UserContext";
 import { matchJobsEnhanced, type EnhancedJob } from "@/utils/jobMatching";
-import { useLiveMatches, liveMatchToJob, type CatalogFacts } from "@/hooks/useLiveMatches";
+import { useLiveMatches, liveMatchToJob, type LiveJob, type CatalogFacts } from "@/hooks/useLiveMatches";
 import { matchesAllFacets, QUICK_FACETS } from "@/lib/jobFacts";
 import { getMatchSummaryState } from "@/lib/matchStatus";
 import EnhancedJobCard from "@/components/EnhancedJobCard";
@@ -45,7 +45,6 @@ const NO_JOBS: LearnedJob[] = [];
 
 import { useSubscription } from "@/hooks/useSubscription";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { computeBehaviorScore } from "@/utils/behaviorLearning";
 import PatternInsightsPanel from "@/components/PatternInsightsPanel";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Slider } from "@/components/ui/slider";
@@ -58,7 +57,7 @@ const toDisplayList = (value: unknown): string[] => {
 
 const Dashboard = () => {
   const { t, i18n } = useTranslation();
-  const { user, activeAvatars, activePresets, logout, supabaseUser, inactivityMinutes, setInactivityMinutes } = useUser();
+  const { user, activePresets, logout, supabaseUser, inactivityMinutes, setInactivityMinutes } = useUser();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchMode = searchParams.get("mode") === "catalog" ? "catalog" : "recommended";
@@ -92,40 +91,9 @@ const Dashboard = () => {
   const isAdmin = useIsAdmin(supabaseUser?.id);
   const { track } = useJobInteractions(supabaseUser?.id ?? null);
   const { interactions, preferences } = usePreferenceProfile(supabaseUser?.id ?? null, NO_JOBS);
-  // Live AI-matched jobs from public APIs (MPSV, NAV) — no DB storage
-  const avatarForMatching = useMemo(() => {
-    const a = activeAvatars[0];
-    const preferredCountries = a?.preferredCountries ?? [];
-    const hasAnyData =
-      !!profile.profession ||
-      !!profile.country ||
-      preferredCountries.length > 0 ||
-      (profile.languages?.length ?? 0) > 0 ||
-      !!a;
-    if (!hasAnyData) return null;
-    return {
-      profession: profile.profession,
-      country: profile.country,
-      languages: profile.languages,
-      experience_level: profile.experienceLevel,
-      preferred_countries: preferredCountries,
-      preferred_job_type: a?.preferredJobType?.[0] ?? null,
-      salary_min: a?.salaryMin ?? null,
-      salary_max: a?.salaryMax ?? null,
-      desired_bonuses: a?.desiredBonuses ?? [],
-    };
-  }, [activeAvatars, profile]);
-  const { matches: liveMatches, loading: liveLoading, error: liveError, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, lastLoadedAt, newlyAdded, hiddenCount, activeCount } = useLiveMatches(avatarForMatching, searchMode === "recommended");
+  const { matches: liveMatches, presetMatches, loading: liveLoading, error: liveError, refresh: refreshLiveMatches, unlock: unlockMatch, lastUpdated, lastLoadedAt, hiddenCount, activeCount } = useLiveMatches(supabaseUser?.id ?? null, activePresets.map(p => p.id), searchMode === "recommended");
   const liveJobs = useMemo(() => liveMatches.map(liveMatchToJob), [liveMatches]);
   const allJobs = useMemo(() => liveJobs, [liveJobs]);
-
-  // Toast when refresh adds new offers
-  useEffect(() => {
-    if (newlyAdded == null) return;
-    toast({
-      title: `Přidáno ${newlyAdded} nových nabídek`,
-    });
-  }, [newlyAdded, toast]);
 
   const [filters, setFilters] = useState<JobFilters>(defaultFilters);
   const [quickFilters, setQuickFilters] = useState<QuickFilters>(() => {
@@ -163,60 +131,40 @@ const Dashboard = () => {
   const [highlightPresetId, setHighlightPresetId] = useState<string>("all");
 
 
-  // Match jobs using all active presets, deduplicate by job id, keep best score
-  const matchedJobs = useMemo((): EnhancedJob[] => {
-    if (activeAvatars.length === 0) {
-      return allJobs.map(j => ({
-        ...j,
-        matchScore: 70,
-        matchDetails: [],
-        matchReasons: ["General match based on your profile"],
-        negativeSignals: [],
-        matchReason: "General match.",
-        aiSummary: j.description,
-      }));
-    }
+  // Keep existing per-preset conditions and card metadata; never recalculate stored scores.
+  const presetJobs = useCallback((preset: SearchPreset, matches: typeof liveMatches): (EnhancedJob & LiveJob)[] => {
     const userCountry = (profile.country || "").trim().toLowerCase();
-    const scopeFilter = (jobs: typeof allJobs, scope: string | string[]) => {
-      const scopes = Array.isArray(scope) ? scope : [scope];
-      if (scopes.length === 0 || scopes.includes("all")) return jobs;
-      return jobs.filter((j) => {
-        const c = j.country.toLowerCase();
-        const t = j.type.toLowerCase();
-        return scopes.some((s) => {
-          if (s === "remote") return c === "remote" || t === "remote";
-          if (s === "around_me") return userCountry && c === userCountry;
-          if (s === "abroad") return userCountry && c !== userCountry && c !== "remote";
-          return false;
-        });
-      });
-    };
-    const jobMap = new Map<string, EnhancedJob>();
-    activePresets.forEach((preset, idx) => {
-      const avatar = activeAvatars[idx];
-      if (!avatar) return;
-      const scoped = scopeFilter(allJobs, preset.preferredSourceScope || "all");
-      const matched = matchJobsEnhanced(scoped, avatar);
-      matched.forEach(job => {
-        const existing = jobMap.get(job.id);
-        if (!existing || job.matchScore > existing.matchScore) {
-          jobMap.set(job.id, job);
-        }
+    const rawScope = preset.preferredSourceScope || "all";
+    const scopes = Array.isArray(rawScope) ? rawScope : [rawScope];
+    const jobs = matches.map(liveMatchToJob).filter(j => {
+      if (scopes.length === 0 || scopes.includes("all")) return true;
+      const c = j.country.toLowerCase();
+      const type = j.type.toLowerCase();
+      return scopes.some(scope => {
+        if (scope === "remote") return c === "remote" || type === "remote";
+        if (scope === "around_me") return userCountry && c === userCountry;
+        if (scope === "abroad") return userCountry && c !== userCountry && c !== "remote";
+        return false;
       });
     });
-    const arr = Array.from(jobMap.values());
-    if (!isPremium || (interactions.length === 0 && preferences.length === 0)) {
-      return arr.sort((a, b) => b.matchScore - a.matchScore);
+    return jobs.map(job => ({
+      ...matchJobsEnhanced([job], mergeProfilePreset(profile, preset))[0],
+      ...job, matchScore: job.matchScore, matchReasons: job.matchReasons ?? [],
+      matchReason: (job.matchReasons ?? []).join(". "),
+    }));
+  }, [profile]);
+  const matchedJobs = useMemo(() => {
+    const jobs = new Map<string, EnhancedJob & LiveJob>();
+    for (const preset of activePresets) {
+      const matches = presetMatches.find(group => group.presetId === preset.id)?.matches ?? [];
+      for (const job of presetJobs(preset, matches)) {
+        const key = job.catalogJobId ?? job.id;
+        const previous = jobs.get(key);
+        if (!previous || job.matchScore > previous.matchScore) jobs.set(key, job);
+      }
     }
-    // Behavior-aware re-ranking (Premium): blend match (70%) + behavior (30%)
-    return arr
-      .map((j) => {
-        const bScore = computeBehaviorScore(j, interactions, preferences, allJobs);
-        const finalScore = Math.round(j.matchScore * 0.7 + bScore * 0.3);
-        return { ...j, matchScore: finalScore };
-      })
-      .sort((a, b) => b.matchScore - a.matchScore);
-  }, [activeAvatars, activePresets, profile.country, isPremium, interactions, preferences, allJobs]);
+    return [...jobs.values()].sort((a, b) => b.matchScore - a.matchScore || a.id.localeCompare(b.id));
+  }, [activePresets, presetMatches, presetJobs]);
 
   const filteredJobs = useMemo(() => {
     let jobs = matchedJobs;
@@ -310,14 +258,21 @@ const Dashboard = () => {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [matchedJobs]);
 
-  // Jobs scoped to selected preset (or all active) for the greeting summary
+  useEffect(() => {
+    if (highlightPresetId !== "all" && !activePresets.some(p => p.id === highlightPresetId)) setHighlightPresetId("all");
+  }, [highlightPresetId, activePresets]);
+
+  // A scoped summary keeps that preset's original score, including shared offers.
   const highlightJobs = useMemo((): EnhancedJob[] => {
     if (highlightPresetId === "all") return filteredJobs;
-    const preset = activePresets.find((p) => p.id === highlightPresetId);
+    const group = presetMatches.find(p => p.presetId === highlightPresetId);
+    const preset = activePresets.find(p => p.id === highlightPresetId);
     if (!preset) return filteredJobs;
-    const avatar = mergeProfilePreset(profile, preset);
-    return matchJobsEnhanced(allJobs, avatar).sort((a, b) => b.matchScore - a.matchScore);
-  }, [highlightPresetId, filteredJobs, activePresets, profile, allJobs]);
+    const visible = new Set(filteredJobs.map(j => j.catalogJobId ?? j.id));
+    return presetJobs(preset, group?.matches ?? [])
+      .filter(j => visible.has(j.catalogJobId ?? j.id))
+      .sort((a, b) => b.matchScore - a.matchScore);
+  }, [highlightPresetId, filteredJobs, presetMatches, activePresets, presetJobs]);
 
   const handleSearch = useCallback(() => {}, []);
 
@@ -529,6 +484,9 @@ const Dashboard = () => {
                 const scope = highlightPresetId === "all"
                   ? null
                   : activePresets.find((p) => p.id === highlightPresetId);
+                if (activePresets.length === 0) {
+                  return <p className="text-muted-foreground mt-1">{t("dashboard.noActivePresets")}</p>;
+                }
                 const total = highlightJobs.length;
                 const summaryState = getMatchSummaryState(liveLoading, liveError, total);
                 if (summaryState === "loading") {
@@ -615,7 +573,7 @@ const Dashboard = () => {
               variant="outline"
               size="sm"
               onClick={() => refreshLiveMatches()}
-              disabled={liveLoading || !avatarForMatching}
+              disabled={liveLoading || activePresets.length === 0}
             >
               {liveLoading ? (
                 <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
@@ -699,7 +657,7 @@ const Dashboard = () => {
           {liveLoading && filteredJobs.length === 0 && (
             <div className="col-span-2 text-center py-12 text-muted-foreground flex flex-col items-center gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-accent" />
-              <span>Načítám nabídky...</span>
+              <span>{t("dashboard.loadingMatches")}</span>
             </div>
           )}
           {filteredJobs.map((job, i) => {
@@ -727,7 +685,7 @@ const Dashboard = () => {
           })}
           {!liveLoading && filteredJobs.length === 0 && (
             <div className="col-span-2 text-center py-12 text-muted-foreground">
-              {t("dashboard.noJobsFilters")}
+              {activePresets.length === 0 ? t("dashboard.noActivePresets") : liveError ? t("dashboard.loadError") : t("dashboard.noJobsFilters")}
             </div>
           )}
         </div>

@@ -51,6 +51,13 @@
     "emptyQuery": "Kein aktives Angebot passt zu dieser Suche. Versuche ein anderes Wort oder Land."
   },
   "dashboard": {
+    "noActivePresets": "Keine Voreinstellung ist aktiv. Wähle mindestens eine für Empfehlungen oder suche unter Alle Angebote.",
+    "presetsEmpty": "Noch keine Voreinstellungen. Füge eine für Empfehlungen hinzu oder suche unter Alle Angebote.",
+    "presetsHint": "Markiere Voreinstellungen, um gespeicherte Ergebnisse zu kombinieren. Alle Angebote sucht unabhängig.",
+    "usePreset": "{{name}} verwenden",
+    "editPreset": "Voreinstellung bearbeiten",
+    "deletePreset": "Voreinstellung löschen",
+    "newPreset": "Neue Voreinstellung",
     "greeting": "Hallo {{name}}! 👋",
     "loadingMatches": "Ihre Treffer werden geladen…",
     "loadError": "Ihre Treffer konnten nicht geladen werden. Bitte versuchen Sie es erneut.",

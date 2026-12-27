@@ -1,13 +1,14 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { loadPresetMatches, unionPresetMatches, type PresetMatches } from "@/lib/presetMatches";
 import { supabase } from "@/integrations/supabase/client";
 import type { Job } from "@/data/mockJobs";
-import i18n from "@/i18n";
 import { toUserAccess, type UserAccess } from "@/hooks/useUserAccess";
 
 /**
  * Architecture note: matches are scoped by (user_id, preset_id).
  * - AVATAR  = stable identity (profiles row)
- * - PRESET  = current search intent (user_presets row, one active at a time)
+ * - PRESET  = current search intent (user_presets row, all selected active presets)
  * The server stores matches and returns each card by the user's plan: a locked
  * card carries no employer, link, description or contact — those arrive only
  * after the server confirms an unlock.
@@ -160,190 +161,69 @@ export function liveMatchToJob(m: LiveMatch): LiveJob {
   } as LiveJob;
 }
 
-/**
- * Cache-first match loading.
- * - On mount: read the stored matches through the server; show immediately if any.
- * - If none: trigger `match-jobs` (which stores them on the server), then read again.
- * - `refresh()` always re-runs `match-jobs`.
- */
-export function useLiveMatches(avatar: unknown | null, enabled = true) {
-  const [matches, setMatches] = useState<LiveMatch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [lastLoadedAt, setLastLoadedAt] = useState<Date | null>(null);
-  const [newlyAdded, setNewlyAdded] = useState<number | null>(null);
-  const [hiddenCount, setHiddenCount] = useState(0);
-  const [activeCount, setActiveCount] = useState(0);
-  const [activePresetId, setActivePresetId] = useState<string | null>(null);
-  const [activePreset, setActivePreset] = useState<Record<string, unknown> | null>(null);
-
-  const loadActivePreset = useCallback(async () => {
-    const { data: u } = await supabase.auth.getUser();
-    const uid = u.user?.id;
-    if (!uid) return null;
-    const { data } = await supabase
-      .from("user_presets")
-      .select("*")
-      .eq("user_id", uid)
-      .eq("active", true)
-      .limit(1)
-      .maybeSingle();
-    if (data) {
-      setActivePresetId(data.id);
-      // Keep the same object while the preset is unchanged, so the loaders that
-      // depend on it are not recreated (which would restart the initial load forever).
-      setActivePreset((prev) => (prev && JSON.stringify(prev) === JSON.stringify(data) ? prev : (data as Record<string, unknown>)));
-      return data;
-    }
-    setActivePresetId(null);
-    setActivePreset(null);
-    return null;
-  }, []);
-
-  const loadFromCache = useCallback(async (): Promise<LiveMatch[]> => {
-    const { data, error } = await supabase.rpc("get_my_matches", {
-      p_preset_id: activePresetId ?? undefined,
-      p_limit: 50,
-      p_offset: 0,
-    });
-    if (error) {
-      console.error("matches load failed:", error);
-      return [];
-    }
-    const payload = (data ?? {}) as { matches?: unknown[]; total?: number; active?: number };
-    const rows = (payload.matches ?? []).map(matchFromServer);
-    const total = payload.total ?? 0;
-    const active = payload.active ?? 0;
-    setActiveCount(active);
-    setHiddenCount(Math.max(0, total - active));
-    const times = rows.map((r) => (r.created_at ? new Date(r.created_at).getTime() : 0)).filter((t) => t > 0);
-    // created_at belongs to the stored match; keep it separate from this screen's load time.
-    setLastUpdated(times.length > 0 ? new Date(Math.max(...times)) : null);
-    setLastLoadedAt(new Date());
-    return rows;
-  }, [activePresetId]);
-
-  const fetchFromApiAndCache = useCallback(async (): Promise<{ added: number }> => {
-    if (!avatar) return { added: 0 };
-    const language = i18n.resolvedLanguage || i18n.language || "cs";
-    const { data, error } = await supabase.functions.invoke("match-jobs", {
-      body: { avatar, preset: activePreset, language },
-    });
-    if (error) throw error;
-    return { added: Number((data as { added?: number } | null)?.added ?? 0) };
-  }, [avatar, activePreset]);
-
+/** Stored results only: selection changes never start AI matching. */
+export function useLiveMatches(userId: string | null, presetIds: string[], enabled = true) {
+  const client = useQueryClient();
+  const ids = [...new Set(presetIds)].sort();
+  const queryKey = ["stored-preset-matches", userId, ids];
+  const query = useQuery({
+    queryKey,
+    enabled: enabled && !!userId && ids.length > 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const groups = await loadPresetMatches(ids, async (id, offset) => {
+        const { data, error } = await supabase.rpc("get_my_matches", {
+          p_preset_id: id, p_limit: 50, p_offset: offset,
+        }).abortSignal(signal);
+        if (error) throw new Error(error.message);
+        const payload = (data ?? {}) as { matches?: unknown[]; total?: number; active?: number };
+        if (!Array.isArray(payload.matches)) throw new Error("Invalid stored matches response");
+        return {
+          matches: payload.matches.map(matchFromServer),
+          total: payload.total ?? 0,
+          active: payload.active ?? 0,
+        };
+      }, signal);
+      return { groups, loadedAt: new Date() };
+    },
+  });
+  // Never show an old selection, a partial union, or failed reads as empty success.
+  const loading = enabled && !!userId && ids.length > 0 && query.isFetching;
+  const groups: PresetMatches[] = enabled && !loading && !query.isError ? query.data?.groups ?? [] : [];
+  const matches = unionPresetMatches(groups);
+  const times = matches.map(m => m.created_at ? new Date(m.created_at).getTime() : 0).filter(Number.isFinite).filter(t => t > 0);
   const refresh = useCallback(async () => {
-    if (!avatar) return;
-    setLoading(true);
-    setError(null);
-    setNewlyAdded(null);
-    try {
-      await loadActivePreset();
-      const { added } = await fetchFromApiAndCache();
-      setNewlyAdded(added);
-      const cached = await loadFromCache();
-      setMatches(cached);
-    } catch (e) {
-      console.error("refresh failed:", e);
-      setError(e instanceof Error ? e.message : "Failed to load matches");
-    } finally {
-      setLoading(false);
-    }
-  }, [avatar, fetchFromApiAndCache, loadFromCache, loadActivePreset]);
+    if (enabled && userId && ids.length > 0) await query.refetch();
+  }, [enabled, userId, ids.join(","), query.refetch]);
 
-  /** Asks the server to unlock one offer; the card gets its details only from the answer. */
+  /** Unlock still uses the shared server ledger, preserving every preset's score. */
   const unlock = useCallback(async (jobId: string): Promise<{ status: UnlockStatus; access: UserAccess | null }> => {
     const { data, error } = await supabase.rpc("unlock_job", { p_job_id: jobId });
     if (error) return { status: "error", access: null };
     const res = (data ?? {}) as { status?: UnlockStatus; job?: Raw; access?: unknown };
     const access = res.access ? toUserAccess(res.access) : null;
     if (res.status === "ok" && res.job) {
-      const job = res.job;
-      setMatches((prev) => prev.map((m) => {
-        if (m.job_id !== jobId) return m;
-        return matchFromServer({
-          ...job, match_id: m.match_id, score: m.score, reasons: m.reasons, dimensions: m.dimensions,
+      client.setQueryData<{ groups: PresetMatches[]; loadedAt: Date }>(queryKey, previous => previous ? {
+        ...previous,
+        groups: previous.groups.map(group => ({ ...group, matches: group.matches.map(m => m.job_id !== jobId ? m : matchFromServer({
+          ...res.job, match_id: m.match_id, score: m.score, reasons: m.reasons, dimensions: m.dimensions,
           warnings: m.warnings, company_signal: m.company_signal, created_at: m.created_at,
           category: m.category, is_seasonal: m.is_seasonal,
-        });
-      }));
+        })) })),
+      } : previous);
     }
     return { status: res.status ?? "error", access };
-  }, []);
-
-  // Initial load: cache-first, fallback to API+cache when empty.
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        await loadActivePreset();
-        if (cancelled) return;
-        // If profile says preferences changed since last scoring, force a fresh fetch
-        let mustRescore = false;
-        const { data: u } = await supabase.auth.getUser();
-        const uid = u.user?.id;
-        if (uid) {
-          const { data: prof } = await supabase
-            .from("profiles")
-            .select("needs_rescore")
-            .eq("user_id", uid)
-            .maybeSingle();
-          mustRescore = !!prof?.needs_rescore;
-        }
-
-        const cached = await loadFromCache();
-        if (cancelled) return;
-        if (cached.length > 0 && !mustRescore) {
-          setMatches(cached);
-          setLoading(false);
-          return;
-        }
-        if (!avatar) {
-          if (cached.length > 0) setMatches(cached);
-          setLoading(false);
-          return;
-        }
-        await fetchFromApiAndCache();
-        if (cancelled) return;
-        if (mustRescore && uid) {
-          await supabase
-            .from("profiles")
-            .update({ needs_rescore: false })
-            .eq("user_id", uid);
-        }
-        const after = await loadFromCache();
-        if (!cancelled) setMatches(after);
-      } catch (e) {
-        if (!cancelled) {
-          console.error("initial match load failed:", e);
-          setError(e instanceof Error ? e.message : "Failed to load matches");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [avatar, loadFromCache, fetchFromApiAndCache, loadActivePreset, enabled]);
+  }, [client, userId, ids.join(",")]);
 
   return {
-    matches,
-    loading,
-    error,
-    refresh,
-    unlock,
-    lastUpdated,
-    lastLoadedAt,
-    newlyAdded,
-    hiddenCount,
-    activeCount,
-    activePresetId,
-    reloadActivePreset: loadActivePreset,
+    matches, presetMatches: groups, loading,
+    error: enabled && query.isError ? query.error.message : null,
+    refresh, unlock,
+    lastUpdated: times.length ? new Date(Math.max(...times)) : null,
+    lastLoadedAt: groups.length ? query.data?.loadedAt ?? null : null,
+    hiddenCount: groups.reduce((n, group) => n + Math.max(0, group.total - group.active), 0),
+    activeCount: matches.length,
   };
 }
