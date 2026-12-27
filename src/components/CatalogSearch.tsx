@@ -1,10 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Loader2, MapPin, Banknote, ExternalLink, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CATALOG_PAGE_SIZE, CATALOG_QUERY_MAX, catalogPageNumber, catalogQueryText, occupationLabel, parseCatalogPage, type CatalogJob } from "@/lib/catalogSearch";
+import { catalogFiltersFromParams, catalogFiltersToParams, offerFilterRequest, type CatalogFilterState } from "@/lib/offerFilters";
+import { useOfferFilterOptions } from "@/hooks/useOfferFilters";
+import QuickFilterBar from "@/components/QuickFilterBar";
+import JobFiltersPanel from "@/components/JobFiltersPanel";
 import { toUserAccess, type UserAccess } from "@/hooks/useUserAccess";
 import { usePayReference } from "@/hooks/usePayReference";
 import { buildPayLine } from "@/lib/jobPay";
@@ -25,7 +29,7 @@ function OpenCatalogCard({ job }: { job: CatalogJob }) {
   const c = job.catalog;
   const pay = buildPayLine({ salaryText: c?.salary, salaryMin: c?.salary_min, salaryMax: c?.salary_max, currency: c?.currency,
     country: job.country, category: c?.display_category, ratesCzk: ref.ratesCzk, minimumWages: ref.minimumWages });
-  const tags = c ? jobTags({ beginnerFriendly: c.beginner_friendly, englishOk: c.english_ok, accommodation: c.accommodation,
+  const tags = c ? jobTags({ beginnerFriendly: c.beginner_friendly, englishOk: c.english_ok, accommodation: c.accommodation, languages: c.languages_required, benefitTags: c.benefit_tags,
     seasonKind: c.season_kind, seasonYears: c.season_years }, i18n.language.startsWith("en") ? "en" : "cs") : [];
   const url = job.sourceUrl;
   const safeUrl = url && (employerSlugFromUrl(url) || /^https?:\/\//i.test(url)) ? url : null;
@@ -65,10 +69,33 @@ export default function CatalogSearch({ userId, access, remainingViews, applyAcc
   const page = catalogPageNumber(params.get("catalogPage"));
   const [unlocking, setUnlocking] = useState<string | null>(null);
   const client = useQueryClient();
+  // Filters live in the address; typing is held briefly so each keystroke is not a search.
+  const applied = useMemo(() => catalogFiltersFromParams(params), [params]);
+  const appliedKey = JSON.stringify(applied);
+  const [draftFilters, setDraftFilters] = useState<CatalogFilterState>(applied);
+  const committed = useRef(appliedKey);
+  useEffect(() => {
+    if (appliedKey !== committed.current) { committed.current = appliedKey; setDraftFilters(JSON.parse(appliedKey)); }
+  }, [appliedKey]);
+  useEffect(() => {
+    if (JSON.stringify(draftFilters) === committed.current) return;
+    const id = setTimeout(() => {
+      setParams(prev => {
+        const next = catalogFiltersToParams(prev, draftFilters);
+        committed.current = JSON.stringify(catalogFiltersFromParams(next));
+        return next;
+      });
+    }, 400);
+    return () => clearTimeout(id);
+  }, [draftFilters, setParams]);
+  const request = useMemo(() => offerFilterRequest(applied.filters, applied.quick), [appliedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filterKey = request.kind === "server" ? JSON.stringify(request.payload) : request.kind;
+  const options = useOfferFilterOptions(userId, i18n.language || "cs");
   const query = useQuery({
-    queryKey: ["manual-catalog", userId, country, text, page], enabled: !!userId, retry: false, staleTime: 0,
+    queryKey: ["manual-catalog", userId, country, text, filterKey, page], enabled: !!userId && request.kind !== "impossible", retry: false, staleTime: 0,
     queryFn: async ({ signal }) => {
-      const { data, error } = await supabase.rpc("search_catalog_jobs", { p_country: country, p_query: text, p_limit: CATALOG_PAGE_SIZE, p_offset: (page - 1) * CATALOG_PAGE_SIZE }).abortSignal(signal);
+      const { data, error } = await supabase.rpc("search_catalog_jobs", { p_country: country, p_query: text, p_limit: CATALOG_PAGE_SIZE, p_offset: (page - 1) * CATALOG_PAGE_SIZE,
+        p_filters: request.kind === "server" ? request.payload as never : null }).abortSignal(signal);
       if (error) throw error;
       return parseCatalogPage(data);
     },
@@ -125,13 +152,18 @@ export default function CatalogSearch({ userId, access, remainingViews, applyAcc
       </Select>
       {!access.isPremium && <p className="text-xs text-muted-foreground mt-3">{t("catalog.unlocks", { count: remainingViews })}</p>}
     </div>
+    <QuickFilterBar hideCountries filters={draftFilters.quick} onChange={quick => setDraftFilters(d => ({ ...d, quick }))}
+      availableCountries={[]} availableCategories={options.categories} />
+    <JobFiltersPanel variant="catalog" filters={draftFilters.filters} onFiltersChange={filters => setDraftFilters(d => ({ ...d, filters }))}
+      onSearch={() => undefined} totalResults={0} totalJobsCount={0} professionOptions={options.professions} />
+    {request.kind === "impossible" && <p role="status" className="text-center text-muted-foreground py-12">{t("filters.emptyCatalog")}</p>}
     {query.isFetching ? <p role="status" className="text-muted-foreground py-8 flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" />{t("catalog.loading")}</p>
       : query.isError ? <div role="alert" className="text-center py-8"><p>{t("catalog.error")}</p><Button variant="outline" className="mt-3" onClick={() => void query.refetch()}>{t("catalog.retry")}</Button></div>
       : query.data && <>
         <p role="status" data-testid="catalog-count" className="text-sm text-muted-foreground mb-4">{t("catalog.count", { total: query.data.total.toLocaleString(), from: query.data.jobs.length ? (page - 1) * CATALOG_PAGE_SIZE + 1 : 0, to: query.data.jobs.length ? (page - 1) * CATALOG_PAGE_SIZE + query.data.jobs.length : 0 })}</p>
         {understood.length > 0 && <p data-testid="catalog-understood" className="text-sm text-foreground mb-2">{t("catalog.understood")} {understood.join(" · ")}</p>}
         {countryConflict && <p role="note" className="text-sm text-muted-foreground mb-2">{t("catalog.countryConflict")}</p>}
-        {total === 0 ? <p className="text-center text-muted-foreground py-12">{t(text ? "catalog.emptyQuery" : "catalog.empty")}</p> : <>
+        {total === 0 ? <p className="text-center text-muted-foreground py-12">{t(request.kind === "server" ? "filters.emptyCatalog" : text ? "catalog.emptyQuery" : "catalog.empty")}</p> : <>
           {query.data.jobs.length === 0 && <p className="text-muted-foreground py-8">{t("catalog.pageEmpty")}</p>}
           <div className="grid gap-4 md:grid-cols-2">{query.data.jobs.map((job, index) => job.locked ? <BlurredJobCard key={job.id} job={job} index={index} showMatch={false}
             remainingUnlocks={access.isPremium ? 1 : remainingViews} unlocking={unlocking === job.catalogJobId} canUnlock={!!job.catalogJobId}

@@ -248,5 +248,16 @@
       "What skills should I improve?",
       "Jobs in Germany"
     ]
+  },
+  "filters": {
+    "title": "Filters",
+    "more": "More filters (place, pay, languages, profession, benefits)",
+    "less": "Fewer filters",
+    "applying": "Applying filters…",
+    "error": "The filters could not be applied. Try again or turn them off.",
+    "emptyCatalog": "No active offer matches these filters. Try turning one off.",
+    "payNote": "The pay filter covers only offers with a known monthly pay converted to euros; the others are left out while it is on.",
+    "languageNote": "Shows only offers with documented language requirements that the chosen languages fully cover. The catalog does not state a level.",
+    "bonusNote": "Shows only offers where every chosen benefit is documented."
   }
 }

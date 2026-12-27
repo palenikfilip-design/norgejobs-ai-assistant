@@ -28,6 +28,10 @@ export interface CatalogFacts {
   starts_immediately: boolean;
   season_kind: "winter" | "summer" | null;
   season_years: string | null;
+  /** ISO codes of documented language requirements; empty when the offer documents none. */
+  languages_required: string[];
+  /** General benefit tags from a fixed list; never the original wording. */
+  benefit_tags: string[];
 }
 
 export interface LiveMatch {
@@ -101,6 +105,8 @@ export function matchFromServer(raw: unknown): LiveMatch {
       starts_immediately: r.starts_immediately === true,
       season_kind: r.season_kind === "winter" || r.season_kind === "summer" ? r.season_kind : null,
       season_years: str(r.season_years),
+      languages_required: Array.isArray(r.languages_required) ? r.languages_required.filter((x): x is string => typeof x === "string" && /^[a-z]{2}$/.test(x)) : [],
+      benefit_tags: Array.isArray(r.benefit_tags) ? r.benefit_tags.filter((x): x is string => typeof x === "string" && /^[a-z_]+$/.test(x)) : [],
     } : null,
   };
 }

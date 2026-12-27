@@ -246,6 +246,20 @@
       "when": 1798335707396,
       "tag": "0034_cached_matches_per_preset_uniqueness",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798338064655,
+      "tag": "0035_shared_offer_filters",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798338442685,
+      "tag": "0036_locked_card_languages_and_benefit_tags",
+      "breakpoints": true
     }
   ]
 }

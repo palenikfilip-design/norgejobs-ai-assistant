@@ -4,8 +4,10 @@ import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useUser, mergeProfilePreset, type SearchPreset } from "@/context/UserContext";
 import { matchJobsEnhanced, type EnhancedJob } from "@/utils/jobMatching";
-import { useLiveMatches, liveMatchToJob, type LiveJob, type CatalogFacts } from "@/hooks/useLiveMatches";
-import { matchesAllFacets, QUICK_FACETS } from "@/lib/jobFacts";
+import { useLiveMatches, liveMatchToJob, type LiveJob } from "@/hooks/useLiveMatches";
+import { QUICK_FACETS } from "@/lib/jobFacts";
+import { offerFilterRequest } from "@/lib/offerFilters";
+import { useFilteredJobIds, useOfferFilterOptions } from "@/hooks/useOfferFilters";
 import { getMatchSummaryState } from "@/lib/matchStatus";
 import EnhancedJobCard from "@/components/EnhancedJobCard";
 import BlurredJobCard from "@/components/BlurredJobCard";
@@ -104,7 +106,8 @@ const Dashboard = () => {
       const parsed = JSON.parse(raw);
       return {
         countries: Array.isArray(parsed.countries) ? parsed.countries : [],
-        categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+        // Category ids of the catalog; names saved by the earlier version are dropped.
+        categories: Array.isArray(parsed.categories) ? parsed.categories.filter((c: unknown) => typeof c === "string" && /^[a-z_]+$/.test(c)) : [],
         type: ["all", "seasonal", "permanent"].includes(parsed.type) ? parsed.type : "all",
         facets: Array.isArray(parsed.facets) ? parsed.facets.filter((f: string) => (QUICK_FACETS as string[]).includes(f)) : [],
       };
@@ -166,61 +169,22 @@ const Dashboard = () => {
     return [...jobs.values()].sort((a, b) => b.matchScore - a.matchScore || a.id.localeCompare(b.id));
   }, [activePresets, presetMatches, presetJobs]);
 
+  // Structured filters are decided by the server with the same rules as the whole-catalog search.
+  const filterRequest = useMemo(() => offerFilterRequest(filters, quickFilters), [filters, quickFilters]);
+  const matchedJobIds = useMemo(() => matchedJobs.flatMap(j => j.catalogJobId ? [j.catalogJobId] : []), [matchedJobs]);
+  const structured = useFilteredJobIds(supabaseUser?.id ?? null, matchedJobIds, filterRequest);
+  const filterOptions = useOfferFilterOptions(supabaseUser?.id ?? null, i18n.language || "cs");
+
   const filteredJobs = useMemo(() => {
     let jobs = matchedJobs;
-    // Quick filters (compact bar above the advanced panel)
-    if (quickFilters.countries.length > 0) {
-      const set = new Set(quickFilters.countries.map((c) => c.toLowerCase()));
-      jobs = jobs.filter((j) => set.has((j.country ?? "").toLowerCase()));
+    if (structured.active) {
+      const allowed = structured.allowed;
+      jobs = allowed ? jobs.filter(j => !!j.catalogJobId && allowed.has(j.catalogJobId)) : [];
     }
-    if (quickFilters.categories.length > 0) {
-      const set = new Set(quickFilters.categories.map((c) => c.toLowerCase()));
-      jobs = jobs.filter((j) => {
-        const cat = (j as { category?: string | null }).category;
-        return cat ? set.has(cat.toLowerCase()) : false;
-      });
-    }
-    if (quickFilters.type !== "all") {
-      jobs = jobs.filter((j) => {
-        const seasonal = (j as { isSeasonal?: boolean | null }).isSeasonal;
-        if (seasonal == null) {
-          // Fallback to job.type text when explicit flag missing
-          const t = (j.type || "").toLowerCase();
-          const looksSeasonal = t.includes("seasonal") || t.includes("sezón");
-          return quickFilters.type === "seasonal" ? looksSeasonal : !looksSeasonal;
-        }
-        return quickFilters.type === "seasonal" ? seasonal : !seasonal;
-      });
-    }
-    if (quickFilters.facets.length > 0) {
-      jobs = jobs.filter((j) => {
-        const c = (j as { catalog?: CatalogFacts | null }).catalog;
-        if (!c) return false;
-        return matchesAllFacets({
-          englishOk: c.english_ok, accommodation: c.accommodation, startsImmediately: c.starts_immediately,
-          seasonKind: c.season_kind, seasonYears: c.season_years,
-        }, quickFilters.facets);
-      });
-    }
+    // The remaining filters read what only this page knows: opened text, the opened offer's portal, your own country.
     if (filters.keyword) {
       const kw = filters.keyword.toLowerCase();
       jobs = jobs.filter(j => j.title.toLowerCase().includes(kw) || j.company.toLowerCase().includes(kw) || j.description.toLowerCase().includes(kw));
-    }
-    if (filters.location) {
-      const loc = filters.location.toLowerCase();
-      jobs = jobs.filter(j => j.city.toLowerCase().includes(loc));
-    }
-    if (filters.countries.length > 0) {
-      jobs = jobs.filter(j => filters.countries.some(c => c.toLowerCase() === j.country.toLowerCase()));
-    }
-    if (filters.jobType && filters.jobType !== "all") {
-      jobs = jobs.filter(j => j.type.toLowerCase() === filters.jobType.toLowerCase());
-    }
-    if (filters.salaryMin) {
-      jobs = jobs.filter(j => { const m = j.salary.match(/€([\d,]+)/); if (!m) return true; return parseInt(m[1].replace(/,/g, "")) >= (filters.salaryMin || 0); });
-    }
-    if (filters.salaryMax) {
-      jobs = jobs.filter(j => { const ms = j.salary.match(/€([\d,]+)/g); if (!ms || ms.length < 2) return true; return parseInt(ms[1].replace(/[€,]/g, "")) <= (filters.salaryMax || Infinity); });
     }
     // Source portal filter
     if (filters.sources.length > 0) {
@@ -238,7 +202,7 @@ const Dashboard = () => {
       }
     }
     return jobs;
-  }, [matchedJobs, filters, quickFilters, profile.country]);
+  }, [matchedJobs, filters, structured.active, structured.allowed, profile.country]);
 
   // Available options for the quick filter dropdowns — derived from loaded jobs
   const availableCountries = useMemo(() => {
@@ -250,13 +214,13 @@ const Dashboard = () => {
   }, [matchedJobs]);
 
   const availableCategories = useMemo(() => {
-    const set = new Set<string>();
-    matchedJobs.forEach((j) => {
-      const cat = (j as { category?: string | null }).category;
-      if (cat && cat.trim()) set.add(cat.trim());
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [matchedJobs]);
+    const present = new Set<string>();
+    matchedJobs.forEach((j) => { const c = j.catalog?.display_category; if (c) present.add(c); });
+    quickFilters.categories.forEach(c => present.add(c));
+    const known = filterOptions.categories.filter(c => present.has(c.value));
+    const rest = [...present].filter(c => !known.some(k => k.value === c)).sort().map(c => ({ value: c, label: c }));
+    return [...known, ...rest];
+  }, [matchedJobs, quickFilters.categories, filterOptions.categories]);
 
   useEffect(() => {
     if (highlightPresetId !== "all" && !activePresets.some(p => p.id === highlightPresetId)) setHighlightPresetId("all");
@@ -617,7 +581,7 @@ const Dashboard = () => {
             availableCountries={availableCountries}
             availableCategories={availableCategories}
           />
-          <JobFiltersPanel filters={filters} onFiltersChange={setFilters} onSearch={handleSearch} totalResults={filteredJobs.length} totalJobsCount={allJobs.length} loading={liveLoading} userCountry={profile.country} />
+          <JobFiltersPanel filters={filters} onFiltersChange={setFilters} onSearch={handleSearch} totalResults={filteredJobs.length} totalJobsCount={allJobs.length} loading={liveLoading || structured.pending} userCountry={profile.country} professionOptions={filterOptions.professions} />
         </motion.div>
 
         {/* Daily limit banner */}
@@ -654,10 +618,10 @@ const Dashboard = () => {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          {liveLoading && filteredJobs.length === 0 && (
+          {(liveLoading || structured.pending) && filteredJobs.length === 0 && (
             <div className="col-span-2 text-center py-12 text-muted-foreground flex flex-col items-center gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-accent" />
-              <span>{t("dashboard.loadingMatches")}</span>
+              <span>{t(liveLoading ? "dashboard.loadingMatches" : "filters.applying")}</span>
             </div>
           )}
           {filteredJobs.map((job, i) => {
@@ -683,9 +647,9 @@ const Dashboard = () => {
               />
             );
           })}
-          {!liveLoading && filteredJobs.length === 0 && (
+          {!liveLoading && !structured.pending && filteredJobs.length === 0 && (
             <div className="col-span-2 text-center py-12 text-muted-foreground">
-              {activePresets.length === 0 ? t("dashboard.noActivePresets") : liveError ? t("dashboard.loadError") : t("dashboard.noJobsFilters")}
+              {activePresets.length === 0 ? t("dashboard.noActivePresets") : liveError ? t("dashboard.loadError") : structured.error ? <span role="alert">{t("filters.error")}</span> : t("dashboard.noJobsFilters")}
             </div>
           )}
         </div>

@@ -45,7 +45,7 @@ const BlurredJobCard = ({ job, index, remainingUnlocks, unlocking, canUnlock, on
   const tags = useMemo(() => catalog ? jobTags({
     beginnerFriendly: catalog.beginner_friendly,
     englishOk: catalog.english_ok,
-    accommodation: catalog.accommodation,
+    accommodation: catalog.accommodation, languages: catalog.languages_required, benefitTags: catalog.benefit_tags,
     seasonKind: catalog.season_kind,
     seasonYears: catalog.season_years,
   }, lang) : [], [catalog, lang]);

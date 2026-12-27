@@ -70,3 +70,6 @@
 - [x] Fáze 2B.3A dostupné výsledky: Premium osmijazyčné hledání, všechny aktivní předvolby včetně stránkování, bezpečné přepínání, Free/Premium prohlížeč a server, 138 testů; report docs/development/2026-12-27_phase2b3a-report.md.
 - [x] Fáze 2B.3A překrývající se uložené výsledky: jedinečnost uživatel/předvolba/nabídka, ukládání podle předvolby, živý test rozdílných skóre a deduplikace (src/test/presetOverlap_live.py) a prohlížeč; AI nespuštěna.
 - [ ] Po obnovení AI (čeká na limit kreditů): prakticky ověřit, že nové párování ukládá výsledky zvlášť pro každou aktivní předvolbu; noční párování dnes zpracovává jen první aktivní předvolbu uživatele.
+
+- [x] Filtry v obou režimech (27. 12. 2026): kategorie, sezónní/trvalé, sezóna, nástup, ubytování, angličtina, úvazek, místo, mzda, profese, jazyky a benefity přes společná serverová pravidla v doporučených i katalogových nabídkách; zamčená karta ukazuje jazykové požadavky a obecné štítky benefitů. Free ověřeno na serveru (src/test/offerFilters_live.py) i v prohlížeči (13 kontrol); report docs/development/2026-12-27_offer-filters-report.md.
+- [ ] Po filtrech zbývá: průchod Premium a zaměstnavatele, filtr portálu ve Všech nabídkách (vědomě vypnutý), mzda známá jen u ~540 nabídek a sezónnost u ~9 600 (doplní až obohacení po obnovení AI), texty rozšířených filtrů jsou zčásti jen anglicky.

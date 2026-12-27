@@ -6,14 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Checkbox } from "@/components/ui/checkbox";
 import type { QuickFacet } from "@/lib/jobFacts";
 
-export interface QuickFilters {
-  countries: string[];
-  categories: string[];
-  /** "all" | "seasonal" | "permanent" */
-  type: "all" | "seasonal" | "permanent";
-  /** One-click constraints shared with Leslie's search_catalog. */
-  facets: QuickFacet[];
-}
+import { defaultQuickFilters, type QuickFilters } from "@/lib/offerFilters";
+export { defaultQuickFilters, type QuickFilters };
 
 const FACET_OPTIONS: Array<{ value: QuickFacet; label: string }> = [
   { value: "winter", label: "Zimní sezóna" },
@@ -23,18 +17,13 @@ const FACET_OPTIONS: Array<{ value: QuickFacet; label: string }> = [
   { value: "english", label: "Stačí angličtina" },
 ];
 
-export const defaultQuickFilters: QuickFilters = {
-  countries: [],
-  categories: [],
-  type: "all",
-  facets: [],
-};
-
 interface QuickFilterBarProps {
   filters: QuickFilters;
   onChange: (next: QuickFilters) => void;
   availableCountries: string[];
-  availableCategories: string[];
+  availableCategories: Array<{ value: string; label: string }>;
+  /** The whole-catalog search has its own country choice. */
+  hideCountries?: boolean;
 }
 
 const TYPE_OPTIONS: Array<{ value: QuickFilters["type"]; label: string }> = [
@@ -50,7 +39,7 @@ function MultiSelectPopover({
   onChange,
 }: {
   label: string;
-  options: string[];
+  options: Array<{ value: string; label: string }>;
   selected: string[];
   onChange: (next: string[]) => void;
 }) {
@@ -73,14 +62,14 @@ function MultiSelectPopover({
         ) : (
           <div className="max-h-64 overflow-y-auto space-y-1">
             {options.map((opt) => {
-              const checked = selected.includes(opt);
+              const checked = selected.includes(opt.value);
               return (
                 <label
-                  key={opt}
+                  key={opt.value}
                   className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-accent/10 cursor-pointer text-sm"
                 >
-                  <Checkbox checked={checked} onCheckedChange={() => toggle(opt)} />
-                  <span className="flex-1 truncate">{opt}</span>
+                  <Checkbox checked={checked} onCheckedChange={() => toggle(opt.value)} />
+                  <span className="flex-1 truncate">{opt.label}</span>
                 </label>
               );
             })}
@@ -106,6 +95,7 @@ const QuickFilterBar = ({
   onChange,
   availableCountries,
   availableCategories,
+  hideCountries = false,
 }: QuickFilterBarProps) => {
   const activeCount = useMemo(() => {
     let n = filters.countries.length + filters.categories.length;
@@ -130,12 +120,12 @@ const QuickFilterBar = ({
           )}
         </div>
 
-        <MultiSelectPopover
+        {!hideCountries && <MultiSelectPopover
           label="Země"
-          options={availableCountries}
+          options={availableCountries.map((c) => ({ value: c, label: c }))}
           selected={filters.countries}
           onChange={(countries) => onChange({ ...filters, countries })}
-        />
+        />}
 
         <MultiSelectPopover
           label="Kategorie"

@@ -134,5 +134,16 @@
       "Jakie umiejętności powinienem poprawić?",
       "Praca w Niemczech"
     ]
+  },
+  "filters": {
+    "title": "Filtry",
+    "more": "Więcej filtrów (miejsce, płaca, języki, zawód, benefity)",
+    "less": "Mniej filtrów",
+    "applying": "Stosuję filtry…",
+    "error": "Nie udało się zastosować filtrów. Spróbuj ponownie lub je wyłącz.",
+    "emptyCatalog": "Żadna aktywna oferta nie pasuje do tych filtrów. Spróbuj wyłączyć któryś filtr.",
+    "payNote": "Filtr płacy obejmuje tylko oferty ze znaną miesięczną płacą przeliczoną na euro; pozostałe nie są wtedy pokazywane.",
+    "languageNote": "Pokazuje tylko oferty z udokumentowanymi wymaganiami językowymi, które wybrane języki w całości spełniają. Katalog nie podaje poziomu.",
+    "bonusNote": "Pokazuje tylko oferty, w których każdy wybrany benefit jest udokumentowany."
   }
 }

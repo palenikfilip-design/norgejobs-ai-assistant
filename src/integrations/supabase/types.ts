@@ -2516,6 +2516,24 @@ export type Database = {
       }
       app_today: { Args: Record<PropertyKey, never>; Returns: string }
       backfill_job_quick_facts: { Args: { _limit: number }; Returns: number }
+      catalog_candidate_ids: {
+        Args: {
+          _country: string
+          _filters: Json
+          _p1: string
+          _q_countries: string[]
+          _rest: string[]
+          _restrict: string[]
+        }
+        Returns: {
+          created_at: string
+          id: string
+        }[]
+      }
+      catalog_filter_options: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       claim_application_notification: {
         Args: { _application_id: string; _user: string }
         Returns: string
@@ -2546,6 +2564,10 @@ export type Database = {
       expire_employer_jobs: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      filter_job_ids: {
+        Args: { p_filters: Json; p_ids: string[] }
+        Returns: string[]
       }
       get_employer_email_reveal_count: {
         Args: { p_job_id: string }
@@ -2580,6 +2602,10 @@ export type Database = {
       is_privileged_writer: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      job_benefit_tags: {
+        Args: { _accommodation: string; _benefits: Json }
+        Returns: string[]
       }
       job_cards_for: {
         Args: { _ids: string[]; _uid: string }
@@ -2619,13 +2645,19 @@ export type Database = {
         }
         Returns: Json
       }
+      job_required_languages: { Args: { _v: Json }; Returns: string[] }
       job_search_text: {
         Args: { _title: string; _title_cs: string }
         Returns: string
       }
+      job_type_kind: { Args: { _t: string }; Returns: string }
       liveness_acquire_lease: { Args: { _seconds: number }; Returns: number }
       map_display_category: { Args: { _cat: string }; Returns: string }
       my_premium: { Args: Record<PropertyKey, never>; Returns: boolean }
+      offer_filter_texts: {
+        Args: { _max_items: number; _max_len: number; _v: Json }
+        Returns: string[]
+      }
       owns_company: { Args: { _company_id: string }; Returns: boolean }
       record_daily_job_view: { Args: Record<PropertyKey, never>; Returns: Json }
       refresh_leslie_stats: {
@@ -2636,6 +2668,7 @@ export type Database = {
       search_catalog_jobs: {
         Args: {
           p_country?: string
+          p_filters?: Json
           p_limit?: number
           p_offset?: number
           p_query?: string

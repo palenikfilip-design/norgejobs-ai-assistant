@@ -4,10 +4,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Search, ChevronDown, ChevronUp, X, Plus, MapPin, DollarSign, Globe, Languages, Briefcase, Gift, Home, Plane, Wifi, Building2 } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { FILTERABLE_BONUSES, LANGUAGE_CODES } from "@/lib/offerFilters";
 import { useToast } from "@/hooks/use-toast";
 import type { JobFilters } from "@/types/jobFilters";
 import {
-  LANGUAGES as LANG_OPTIONS, LANGUAGE_LEVELS, PROFESSION_CATEGORIES, JOB_BONUSES,
+  LANGUAGES as LANG_OPTIONS, LANGUAGE_LEVELS, JOB_BONUSES,
 } from "@/constants/jobRequirements";
 import { COUNTRIES, COUNTRY_FLAGS } from "@/constants/countries";
 import { JOB_SOURCE_CATALOG } from "@/data/jobSources";
@@ -21,6 +23,10 @@ interface JobFiltersPanelProps {
   loading?: boolean;
   /** Country of the current user (from profile). Used to compute "Around me" portals. */
   userCountry?: string;
+  /** Professions the search dictionary knows, labelled in the interface language. */
+  professionOptions?: Array<{ value: string; label: string }>;
+  /** "catalog": only filters the whole-catalog search evaluates; it has its own text, country and count. */
+  variant?: "recommended" | "catalog";
 }
 
 const LANGUAGE_FLAGS: Record<string, string> = {
@@ -43,9 +49,13 @@ const SCOPE_TABS: { value: JobFilters["sourceScope"]; label: string; icon: typeo
   { value: "remote", label: "Remote", icon: Wifi },
 ];
 
-const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, totalJobsCount, loading = false, userCountry }: JobFiltersPanelProps) => {
+const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, totalJobsCount, loading = false, userCountry, professionOptions = [], variant = "recommended" }: JobFiltersPanelProps) => {
   const { toast } = useToast();
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const { t } = useTranslation();
+  const catalog = variant === "catalog";
+  // Open the extra filters when one of them is already set, so an active filter is never hidden.
+  const [showAdvanced, setShowAdvanced] = useState(() => !!(filters.location || filters.salaryMin || filters.salaryMax || filters.countries.length
+    || filters.languages.length || filters.professionCategories.length || filters.bonuses.length));
 
   const [pendingLanguage, setPendingLanguage] = useState("");
   const [pendingLanguageLevel, setPendingLanguageLevel] = useState("");
@@ -69,8 +79,8 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
 
   const addLanguage = () => {
     const lang = showCustomLangInput ? customLanguageInput.trim().toLowerCase() : pendingLanguage;
-    if (!lang || !pendingLanguageLevel) {
-      toast({ title: "Select a language and level", variant: "destructive" });
+    if (!lang) {
+      toast({ title: "Select a language", variant: "destructive" });
       return;
     }
     if (filters.languages.some(l => l.language === lang)) {
@@ -153,17 +163,17 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
     const flag = COUNTRY_FLAGS[val] || "";
     return flag ? `${flag} ${val}` : val;
   };
-  const getProfLabel = (val: string) => PROFESSION_CATEGORIES.find(p => p.value === val)?.label || val;
+  const getProfLabel = (val: string) => professionOptions.find(p => p.value === val)?.label || val;
   const availableCountries = COUNTRIES.filter(c => !filters.countries.includes(c.value));
-  const availableProfessions = PROFESSION_CATEGORIES.filter(p => !filters.professionCategories.includes(p.value));
+  const availableProfessions = professionOptions.filter(p => !filters.professionCategories.includes(p.value));
 
   return (
     <div className="bg-card rounded-xl shadow-md p-6 mb-8 border border-border">
-      <h2 className="text-2xl font-bold text-foreground mb-5">Find Your Dream Job</h2>
+      <h2 className={catalog ? "text-lg font-semibold text-foreground mb-4" : "text-2xl font-bold text-foreground mb-5"}>{catalog ? t("filters.title") : "Find Your Dream Job"}</h2>
 
       {/* Main search row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="md:col-span-2">
+        <div className={catalog ? "hidden" : "md:col-span-2"}>
           <Input
             type="text" placeholder="Job title or keywords"
             value={filters.keyword} onChange={(e) => updateFilter("keyword", e.target.value)}
@@ -177,7 +187,7 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
       </div>
 
       {/* Portals filter — main visible filter */}
-      <div className="mt-5">
+      <div className={catalog ? "hidden" : "mt-5"}>
         <label className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
           <Building2 size={16} className="text-accent" /> Portals
           {filters.sources.length > 0 && (
@@ -243,7 +253,7 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
       {/* Advanced filters toggle */}
       <button onClick={() => setShowAdvanced(!showAdvanced)} className="flex items-center gap-1.5 mt-4 px-3 py-1.5 rounded-md bg-muted text-foreground font-medium text-sm hover:bg-muted/80 transition-colors">
         {showAdvanced ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        {showAdvanced ? "Less filters" : "More filters (Country, Language, Profession...)"}
+        {catalog ? t(showAdvanced ? "filters.less" : "filters.more") : showAdvanced ? "Less filters" : "More filters (Country, Language, Profession...)"}
       </button>
 
       {showAdvanced && (
@@ -283,11 +293,12 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
                 <span className="text-muted-foreground">–</span>
                 <Input type="number" placeholder="Max" value={filters.salaryMax || ""} onChange={(e) => updateFilter("salaryMax", e.target.value ? Number(e.target.value) : undefined)} className="h-10 w-28 bg-background border-border text-foreground" />
               </div>
+              <p className="text-xs text-muted-foreground mt-2">{t("filters.payNote")}</p>
             </div>
           </div>
 
           {/* Countries multi-select */}
-          <div>
+          <div className={catalog ? "hidden" : undefined}>
             <label className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2"><Globe size={16} className="text-accent" /> Countries</label>
             <div className="flex flex-wrap gap-2 mb-2">
               {filters.countries.map(c => (
@@ -357,7 +368,7 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
             <div className="flex flex-wrap gap-2 mb-2">
               {filters.languages.map(l => (
                 <Badge key={l.language} variant="default" className="gap-1 pr-1">
-                  {getLangLabel(l.language)} ({l.level})
+                  {getLangLabel(l.language)}
                   <button onClick={() => removeLanguage(l.language)} className="ml-1 hover:text-destructive"><X size={14} /></button>
                 </Badge>
               ))}
@@ -379,30 +390,22 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
                 >
                   <SelectTrigger className="h-10"><SelectValue placeholder="Language" /></SelectTrigger>
                   <SelectContent>
-                    {LANG_OPTIONS.map(l => <SelectItem key={l.value} value={l.value}>{LANGUAGE_FLAGS[l.value] ? `${LANGUAGE_FLAGS[l.value]} ` : ""}{l.label}</SelectItem>)}
-                    <SelectItem value="custom">✏️ Other (type your own)</SelectItem>
+                    {LANG_OPTIONS.map(l => <SelectItem key={l.value} value={l.value} disabled={!LANGUAGE_CODES[l.value]}>{LANGUAGE_FLAGS[l.value] ? `${LANGUAGE_FLAGS[l.value]} ` : ""}{l.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 {showCustomLangInput && (
                   <Input placeholder="Type language..." value={customLanguageInput} onChange={(e) => setCustomLanguageInput(e.target.value)} className="h-10 mt-1 bg-background border-border text-foreground" autoFocus />
                 )}
               </div>
-              <div className="min-w-[200px]">
-                <Select value={pendingLanguageLevel} onValueChange={setPendingLanguageLevel}>
-                  <SelectTrigger className="h-10"><SelectValue placeholder="Level" /></SelectTrigger>
-                  <SelectContent>
-                    {LANGUAGE_LEVELS.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
               <Button type="button" variant="outline" size="sm" onClick={addLanguage} className="h-10">
                 <Plus size={16} className="mr-1" /> Add
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground mt-2">{t("filters.languageNote")}</p>
           </div>
 
           {/* Professions multi-select */}
-          <div>
+          <div className={professionOptions.length === 0 && filters.professionCategories.length === 0 ? "hidden" : undefined}>
             <label className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2"><Briefcase size={16} className="text-accent" /> Profession Categories</label>
             <div className="flex flex-wrap gap-2 mb-2">
               {filters.professionCategories.map(p => (
@@ -437,26 +440,27 @@ const JobFiltersPanel = ({ filters, onFiltersChange, onSearch, totalResults, tot
               <Select value="" onValueChange={(v) => { if (v) updateFilter("bonuses", [...filters.bonuses, v]); }}>
                 <SelectTrigger className="h-10 max-w-xs"><SelectValue placeholder="+ Add bonus/benefit" /></SelectTrigger>
                 <SelectContent>
-                  {JOB_BONUSES.filter(b => !filters.bonuses.includes(b.value)).map(b => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
+                  {JOB_BONUSES.filter(b => !filters.bonuses.includes(b.value)).map(b => <SelectItem key={b.value} value={b.value} disabled={!FILTERABLE_BONUSES.includes(b.value)}>{b.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
+            <p className="text-xs text-muted-foreground mt-2">{t("filters.bonusNote")}</p>
           </div>
         </div>
       )}
 
       {/* Action buttons */}
       <div className="flex flex-wrap items-center gap-3 mt-6">
-        <Button onClick={onSearch} className="bg-accent text-accent-foreground hover:bg-accent/90">
+        {!catalog && <Button onClick={onSearch} className="bg-accent text-accent-foreground hover:bg-accent/90">
           <Search size={16} className="mr-2" />Search Jobs
-        </Button>
+        </Button>}
         {hasActiveFilters && (
           <Button variant="outline" onClick={handleClearFilters} size="sm">Clear Filters</Button>
         )}
       </div>
 
       {/* Results count */}
-      <div className="mt-4 pt-4 border-t border-border">
+      <div className={catalog ? "hidden" : "mt-4 pt-4 border-t border-border"}>
         <p className="text-muted-foreground">
           {loading && totalJobsCount === 0 ? (
             "Loading jobs…"

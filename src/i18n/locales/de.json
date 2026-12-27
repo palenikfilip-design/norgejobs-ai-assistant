@@ -134,5 +134,16 @@
       "Welche Skills soll ich verbessern?",
       "Jobs in Deutschland"
     ]
+  },
+  "filters": {
+    "title": "Filter",
+    "more": "Mehr Filter (Ort, Lohn, Sprachen, Beruf, Leistungen)",
+    "less": "Weniger Filter",
+    "applying": "Filter werden angewendet…",
+    "error": "Die Filter konnten nicht angewendet werden. Versuche es erneut oder schalte sie aus.",
+    "emptyCatalog": "Kein aktives Angebot passt zu diesen Filtern. Schalte einen Filter aus.",
+    "payNote": "Der Lohnfilter berücksichtigt nur Angebote mit bekanntem, in Euro umgerechnetem Monatslohn; die übrigen werden dabei ausgeblendet.",
+    "languageNote": "Zeigt nur Angebote mit belegten Sprachanforderungen, die von den gewählten Sprachen vollständig abgedeckt werden. Ein Niveau nennt der Katalog nicht.",
+    "bonusNote": "Zeigt nur Angebote, bei denen jede gewählte Leistung belegt ist."
   }
 }

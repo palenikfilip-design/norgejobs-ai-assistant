@@ -248,5 +248,16 @@
       "Jaké dovednosti bych měl/a zlepšit?",
       "Práce v Německu"
     ]
+  },
+  "filters": {
+    "title": "Filtry",
+    "more": "Více filtrů (místo, mzda, jazyky, profese, benefity)",
+    "less": "Méně filtrů",
+    "applying": "Používám filtry…",
+    "error": "Filtry se nepodařilo použít. Zkus to znovu nebo je vypni.",
+    "emptyCatalog": "Těmto filtrům neodpovídá žádná aktivní nabídka. Zkus některý filtr vypnout.",
+    "payNote": "Filtr mzdy zahrnuje jen nabídky se známou měsíční mzdou přepočtenou na eura; ostatní se při něm nezobrazí.",
+    "languageNote": "Zobrazí jen nabídky s doloženými jazykovými požadavky, které vybrané jazyky celé pokrývají. Úroveň katalog neuvádí.",
+    "bonusNote": "Zobrazí jen nabídky, u kterých je každý vybraný benefit doložený."
   }
 }
