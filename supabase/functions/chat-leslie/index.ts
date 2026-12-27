@@ -7,6 +7,7 @@ import { safeCountryList } from "../_shared/countries.ts";
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasBudgetRemaining, logAiCall, BUDGET_BLOCKED_MESSAGE_CS } from "../_shared/aiBudget.ts";
+import { applyHardFilters } from "./searchFilters.ts";
 import {
   classifyJobSkill,
   getJobSkillClass,
@@ -236,15 +237,7 @@ async function executeSearch(
   if (attempt.categories && attempt.categories.length > 0) {
     q = q.in("display_category", attempt.categories);
   }
-  const currentFacets = attempt.facets;
-  if (currentFacets?.season) q = q.eq("season_kind", currentFacets.season);
-  if (currentFacets?.startImmediately) q = q.eq("starts_immediately", true);
-  if (currentFacets?.accommodationIncluded) q = q.eq("accommodation", "included");
-  if (currentFacets?.englishOk) q = q.eq("english_ok", true);
-  if (attempt.salaryMin) {
-    const floor = Math.floor(attempt.salaryMin * 0.8);
-    q = q.or(`salary_normalized_eur.gte.${floor},salary_estimated_eur.gte.${floor},and(salary_normalized_eur.is.null,salary_estimated_eur.is.null)`);
-  }
+  q = applyHardFilters(q, { salaryMin: attempt.salaryMin, facets: attempt.facets });
   q = q.order("trust_score", { ascending: false })
     .order("salary_normalized_eur", { ascending: false, nullsFirst: false })
     .order("salary_estimated_eur", { ascending: false, nullsFirst: false })

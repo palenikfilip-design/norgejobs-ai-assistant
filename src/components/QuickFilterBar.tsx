@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Filter, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +98,7 @@ const QuickFilterBar = ({
   availableCategories,
   hideCountries = false,
 }: QuickFilterBarProps) => {
+  const { t } = useTranslation();
   const activeCount = useMemo(() => {
     let n = filters.countries.length + filters.categories.length;
     if (filters.type !== "all") n += 1;
@@ -186,6 +188,9 @@ const QuickFilterBar = ({
           </Button>
         )}
       </div>
+      {(filters.type !== "all" || filters.facets.length > 0) && (
+        <p role="note" className="text-xs text-muted-foreground mt-2">{t("filters.knownOnlyNote")}</p>
+      )}
     </div>
   );
 };

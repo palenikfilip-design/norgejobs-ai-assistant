@@ -69,3 +69,12 @@ export function matchesFacet(f: JobFacts, facet: QuickFacet): boolean {
 export function matchesAllFacets(f: JobFacts, facets: QuickFacet[]): boolean {
   return facets.every((x) => matchesFacet(f, x));
 }
+
+/** "City, Country" for an opened card; the country is not repeated when the place already ends with it. */
+export function placeLine(place: string | null | undefined, country: string | null | undefined): string {
+  const p = place && place !== "—" ? place.trim() : "";
+  const c = (country ?? "").trim();
+  if (!p) return c;
+  if (!c || p.toLowerCase() === c.toLowerCase() || p.toLowerCase().endsWith(", " + c.toLowerCase())) return p;
+  return `${p}, ${c}`;
+}

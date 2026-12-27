@@ -1,6 +1,6 @@
 """Live check of the shared offer filters (whole catalog + recommended ids) against deployed Cloud.
 Uses only the isolated agent-test session. Read-only: never unlocks, never calls AI or e-mail.
-Run: python3 src/test/offerFilters_live.py
+Run: python3 src/test/offerFilters_live.py   (EXPECT_PLAN=premium for a Premium session)
 """
 import json, os, re, time, unicodedata
 from pathlib import Path
@@ -133,5 +133,10 @@ if __name__ == '__main__':
     test_invalid_requests_rejected(); print('ok invalid rejected')
     test_recommended_ids_agree_with_catalog(); print('ok recommended ids agree')
     after = access()
-    assert before.get('is_premium') is False and before == after, (before, after); print('ok filters never unlock (Free)')
+    if os.environ.get('EXPECT_PLAN') == 'premium':
+        # Premium browsing opens cards, but never beyond the daily bulk cap; above it cards stay locked.
+        assert before.get('is_premium') is True and after.get('is_premium') is True, (before, after)
+        print('ok Premium plan kept; access after run:', after)
+    else:
+        assert before.get('is_premium') is False and before == after, (before, after); print('ok filters never unlock (Free)')
     print('slowest', sorted(TIMES, reverse=True)[:6])

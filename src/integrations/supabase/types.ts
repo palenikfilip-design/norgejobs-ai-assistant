@@ -2651,6 +2651,7 @@ export type Database = {
         Returns: string
       }
       job_type_kind: { Args: { _t: string }; Returns: string }
+      language_name_code: { Args: { _name: string }; Returns: string }
       liveness_acquire_lease: { Args: { _seconds: number }; Returns: number }
       map_display_category: { Args: { _cat: string }; Returns: string }
       my_premium: { Args: Record<PropertyKey, never>; Returns: boolean }

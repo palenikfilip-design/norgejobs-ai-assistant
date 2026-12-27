@@ -73,3 +73,6 @@
 
 - [x] Filtry v obou režimech (27. 12. 2026): kategorie, sezónní/trvalé, sezóna, nástup, ubytování, angličtina, úvazek, místo, mzda, profese, jazyky a benefity přes společná serverová pravidla v doporučených i katalogových nabídkách; zamčená karta ukazuje jazykové požadavky a obecné štítky benefitů. Free ověřeno na serveru (src/test/offerFilters_live.py) i v prohlížeči (13 kontrol); report docs/development/2026-12-27_offer-filters-report.md.
 - [ ] Po filtrech zbývá: průchod Premium a zaměstnavatele, filtr portálu ve Všech nabídkách (vědomě vypnutý), mzda známá jen u ~540 nabídek a sezónnost u ~9 600 (doplní až obohacení po obnovení AI), texty rozšířených filtrů jsou zčásti jen anglicky.
+
+- [x] Filtry ověřeny pro Premium, zaměstnavatele a Leslie (27. 12. 2026): opraveny firemní nabídky ve filtrech (jazyky názvem, strava/doprava, nástup ihned), mzda v hledání Leslie (jen doložená), doplněno upozornění u rychlých filtrů, zdvojená země na kartě; 151 testů + 4 testy Leslie + živé testy Free/Premium/zaměstnavatel. Report: docs/development/2026-12-27_filters-premium-employer-leslie-report.md
+- [ ] Po obnovení AI: ověřit skutečnou odpověď Leslie s filtry; přeložit hlášku chatu při pozastavené AI; zobrazit „food/transport“ u odemčené firemní nabídky česky

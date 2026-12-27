@@ -12,7 +12,7 @@ import JobFiltersPanel from "@/components/JobFiltersPanel";
 import { toUserAccess, type UserAccess } from "@/hooks/useUserAccess";
 import { usePayReference } from "@/hooks/usePayReference";
 import { buildPayLine } from "@/lib/jobPay";
-import { jobTags } from "@/lib/jobFacts";
+import { jobTags, placeLine } from "@/lib/jobFacts";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,7 @@ function OpenCatalogCard({ job }: { job: CatalogJob }) {
   return <article className="bg-card rounded-xl border border-border shadow-sm p-5" data-testid="open-catalog-card">
     <h3 className="font-semibold text-foreground text-lg leading-tight">{job.title}</h3>
     <p className="text-muted-foreground text-sm mt-1">{job.company}</p>
-    <p className="flex items-center gap-1 text-sm text-muted-foreground my-3"><MapPin className="w-3.5 h-3.5" />{[job.city !== "—" ? job.city : null, job.country].filter(Boolean).join(", ")}</p>
+    <p className="flex items-center gap-1 text-sm text-muted-foreground my-3"><MapPin className="w-3.5 h-3.5" />{placeLine(job.city, job.country)}</p>
     <div className="bg-secondary/50 rounded-lg p-3 mb-3 flex items-center gap-1.5" data-testid="pay-line">
       <Banknote className="w-4 h-4 text-accent" /><span className="font-semibold text-sm">{pay.text}</span>
       {pay.kind === "minimum" && <a href={pay.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">{t("catalog.source")}</a>}

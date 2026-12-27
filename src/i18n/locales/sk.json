@@ -144,6 +144,7 @@
     "emptyCatalog": "Týmto filtrom nezodpovedá žiadna aktívna ponuka. Skús niektorý filter vypnúť.",
     "payNote": "Filter mzdy zahŕňa len ponuky so známou mesačnou mzdou prepočítanou na eurá; ostatné sa pri ňom nezobrazia.",
     "languageNote": "Zobrazí len ponuky s doloženými jazykovými požiadavkami, ktoré vybrané jazyky celé pokrývajú. Úroveň katalóg neuvádza.",
-    "bonusNote": "Zobrazí len ponuky, pri ktorých je každý vybraný benefit doložený."
+    "bonusNote": "Zobrazí len ponuky, pri ktorých je každý vybraný benefit doložený.",
+    "knownOnlyNote": "Zobrazí len ponuky, pri ktorých je vybraný údaj doložený. Ponuky s neznámym údajom (napríklad s neuvedenou sezónnosťou) sa nezobrazia."
   }
 }
