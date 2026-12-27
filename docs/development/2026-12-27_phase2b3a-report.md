@@ -28,3 +28,25 @@ Deduplikace stejného katalogového ID a zachování rozdílných skóre ověře
 Žádná změna hlavní stránky, loga, fotografií, barev, rozložení, cen, limitů, plateb, pokročilých filtrů, výpočtů mzdy ani katalogových oprávnění. Pouze izolované testovací záznamy; testovací Premium a odemčení uklizeny, zbytek testovacího účtu je uklizen při ukončení relace. Žádná publikace. Kontrolní bod: f1d3e13, výchozí bde98a4736f2ec8a8cb9d37ce1cff7207365577c.
 
 Povinný komplexní bezpečnostní audit před veřejným spuštěním zůstává v roadmapě. Další postup pouze po rozhodnutí majitele o cílené změně ukládání.
+
+## Doplněk 27. 12. 2026 – schválená změna ukládání
+
+Majitel schválil cílenou změnu. Provedeno:
+
+- Migrace `0034_cached_matches_per_preset_uniqueness`: jedinečnost uložených výsledků je nově uživatel + předvolba + nabídka (řádky bez předvolby zůstávají jednou na uživatele a nabídku). Stávajících 164 záznamů beze změny, nic nebylo smazáno. Oprávnění tabulky beze změny (uživatel čte a maže jen své, zapisuje jen server).
+- `get_my_matches`: čtení jedné předvolby beze změny; čtení bez předvolby vrací každou nabídku jednou s nejvyšším existujícím skóre. Zamčené karty, skrytí neaktivních nabídek a evidence odemčení beze změny.
+- `match-jobs`: ukládá a počítá nové výsledky v rámci předvolby; nasazeno bez volání AI.
+
+Prakticky ověřeno na dočasném účtu (Free), skript `src/test/presetOverlap_live.py` a prohlížeč 1280×1800:
+
+- stejná nabídka ve dvou aktivních předvolbách má skóre 60 a 85 a dva samostatné záznamy;
+- obě předvolby zapnuté: tři nabídky, sdílená jednou se skóre 85; jen první: skóre 60; jen druhá: 85; výsledek neaktivní předvolby (99) se neprojeví;
+- jedno odemčení otevře nabídku v obou předvolbách a spotřebuje jednu denní jednotku;
+- zamčené karty bez firmy, URL, popisu a portálu; uživatel nemůže výsledky zapisovat;
+- opakované uložení do stejné předvolby nevytvoří druhý záznam a nepřepíše jinou předvolbu;
+- smazání výsledků jedné předvolby ponechá výsledky druhé;
+- žádný požadavek na AI párování, žádná chyba stránky; 138/138 testů, build OK.
+
+Neověřeno: skutečné uložení nových výsledků funkcí `match-jobs` (vyžaduje AI, která je pozastavená) – ověřen jen tvar zápisu v databázi; Premium průchod překryvem; mobil. Noční párování nadále zpracovává jen první aktivní předvolbu uživatele (nezměněno, zapsáno v roadmapě).
+
+Návrat: `docs/rollback/2026-12-27_phase2b3a_storage_reverse.sql` a `git restore --source=f8a928a supabase/functions/match-jobs/index.ts` s novým nasazením. Testovací předvolby, výsledky a odemčení byly odstraněny.

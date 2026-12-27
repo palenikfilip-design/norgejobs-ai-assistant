@@ -498,8 +498,12 @@ Deno.serve(aiLimited("match", corsHeaders, async (req) => {
     let added = 0;
     if (rows.length > 0) {
       const replace = system && body?.replace === true;
-      const { data: existing } = await supabase.from("cached_matches").select("job_url")
+      // A result belongs to one preset: the same offer may be stored once per
+      // preset with that preset's own score, never shared between presets.
+      const stored = supabase.from("cached_matches").select("job_url")
         .eq("user_id", targetUserId).in("job_url", rows.map((r) => r.job_url));
+      const { data: existing } = await (presetId
+        ? stored.eq("preset_id", presetId) : stored.is("preset_id", null));
       const seen = new Set((existing ?? []).map((r: { job_url: string }) => r.job_url));
       added = rows.filter((r) => !seen.has(r.job_url)).length;
       if (replace && presetId) {
@@ -507,7 +511,7 @@ Deno.serve(aiLimited("match", corsHeaders, async (req) => {
           .eq("user_id", targetUserId).eq("preset_id", presetId);
       }
       const { error: saveErr } = await supabase.from("cached_matches")
-        .upsert(rows, { onConflict: "user_id,job_url", ignoreDuplicates: !replace });
+        .upsert(rows, { onConflict: "user_id,preset_id,job_url", ignoreDuplicates: !replace });
       if (saveErr) {
         console.error("match-jobs save failed:", saveErr.message);
         throw new Error("save_failed");

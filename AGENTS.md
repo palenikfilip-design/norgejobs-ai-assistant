@@ -29,4 +29,4 @@
 
 - Catalog text search has one hand-edited dictionary (supabase/search/dictionary.json → generated seed → search_terms, normalised only by the database function search_normalize) and matches only fields a locked card shows; new languages or terms are data, never search-logic changes — avoids divergent copies and hidden-field oracles.
 
-- Recommended preset reads are query-keyed by user and all selected preset IDs, paged through get_my_matches, and never trigger AI; union cards retain an existing stored score and preserve per-preset groups — prevents stale selection races and invented scores.
+- Recommended preset reads are query-keyed by user and all selected preset IDs, paged through get_my_matches, and never trigger AI; stored results are unique per user, preset and offer URL (match-jobs upserts on that key), union cards retain an existing stored score and preserve per-preset groups — prevents stale selection races and invented scores.

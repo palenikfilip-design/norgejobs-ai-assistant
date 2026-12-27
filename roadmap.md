@@ -68,4 +68,5 @@
 - [ ] Po Fázi 2B.2 zbývá: jazyková kontrola slovníku rodilými mluvčími, rozšíření slovníku profesí, hloubkový bezpečnostní audit nové tabulky a hledání (součást povinného auditu před spuštěním).
 
 - [x] Fáze 2B.3A dostupné výsledky: Premium osmijazyčné hledání, všechny aktivní předvolby včetně stránkování, bezpečné přepínání, Free/Premium prohlížeč a server, 138 testů; report docs/development/2026-12-27_phase2b3a-report.md.
-- [ ] Fáze 2B.3A překrývající se uložené výsledky: cílená změna jedinečnosti (uživatel/předvolba/URL) a serverového ukládání čeká na souhlas majitele; poté živý test rozdílných skóre a deduplikace. AI nespouštět.
+- [x] Fáze 2B.3A překrývající se uložené výsledky: jedinečnost uživatel/předvolba/nabídka, ukládání podle předvolby, živý test rozdílných skóre a deduplikace (src/test/presetOverlap_live.py) a prohlížeč; AI nespuštěna.
+- [ ] Po obnovení AI (čeká na limit kreditů): prakticky ověřit, že nové párování ukládá výsledky zvlášť pro každou aktivní předvolbu; noční párování dnes zpracovává jen první aktivní předvolbu uživatele.
