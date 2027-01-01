@@ -1,78 +1,108 @@
-# Plán finálních úprav před spuštěním
+# Fáze 2C.1 — Job Quality Gate Foundation
 
-Vychází z auditu z 22. 12. 2026. Stávající design, navigace a fungující části zůstávají beze změny. Kroky jsou seřazené podle priority; každá fáze končí ověřením a krátkou zprávou.
+## Cíl a hranice fáze
 
-## Fáze 1 – Bezpečnost (nutné před zveřejněním)
+Připravit rozšiřitelný, deterministický modul kvality pracovních nabídek a skutečný nezápisový shadow report. Kvalita, pravdivost, aktuálnost a relevance mají přednost před velikostí katalogu. Jde o základ systému, nikoli o zapnutí filtrace podle kvality.
 
-1. **Premium jen ze serveru.** Uživatel si dnes může sám přepsat `user_access.is_premium` a limity. Chráněné sloupce (`is_premium`, `daily_view_limit`, `free_unlocks_*`, `premium_since`, měsíční počítadlo dopisů) bude měnit jen server; počítání zobrazení a odemčení přesunout do databázových funkcí. Jediný zdroj pravdy o Premium: aktivní řádek v `subscriptions`.
-2. **Ověření volajícího u funkcí katalogu.** `ingest-jobs`, `ingest-direct-employers`, `archiles-enrich`, `categorize-jobs`, `backfill-cs-translations`, `backfill-skill-class`, `match-jobs-all-users`, `check-dead-links` přijmou jen plánovač (tajný klíč z trezoru) nebo administrátora. `match-jobs` jen přihlášeného uživatele a jen pro jeho vlastní profil. `detect-ats` jen administrátora a s omezením na veřejné adresy.
-3. **Plánované úlohy.** Tři úlohy s tokenem přímo v definici (`archiles-enrich-catchup`, `ingest-master`, `match-jobs-hourly`) přepsat na klíč z trezoru.
-4. **Odebrat `dev-grant`** (funkce i její volání v aplikaci).
-5. **Interní databázové funkce.** Odebrat veřejné spouštění u funkcí, které má volat jen server nebo spouštěč (např. `ai_budget_increment`, spouštěčové funkce). Ponechat jen ty, které aplikace volá: `register_job_view`, `get_employer_job_contact_email`, `has_role`, `owns_company`.
-6. **Interní tabulky.** Čtení `employer_sources`, `job_sources`, `ingest_logs`, `job_portals_catalog` jen pro administrátory. Nejdřív ověřit, zda je nečte stránka `/sources` pro uchazeče; pokud ano, dát jí bezpečný výřez bez interních údajů.
-7. **Admin stránky.** Jednotná kontrola role administrátora pro všechny `/admin/*` v `AccountRouteGuard`.
-8. Spustit bezpečnostní kontrolu znovu a zbylé nálezy vyřešit nebo zdůvodnit (`public_companies`, statistické pohledy jsou záměrně veřejné).
+Bez změn designu, cen, plateb, předplatného, oprávnění, limitů Free/Premium nebo viditelnosti nabídek. Bez AI, nových automatizací, mazání, produkčních zápisových testů a nasazení funkcí. Případnou migraci pouze navrhnout; její aplikace bude vyžadovat další samostatné schválení. Neprovádět úklid ani jiné nedokončené úkoly předchozích fází.
 
-## Fáze 2 – Obnovení AI
+## Ověřený výchozí stav
 
-1. Majitel zvýší měsíční AI limit pracovního prostoru (hodnota viz Otevřené otázky).
-2. Zrušit pozastavení v `ai_gateway_state` a ověřit chat s Leslie, párování a obohacení.
-3. Ověřit model pro motivační dopisy a případně nahradit platným podle dokumentace AI Gateway.
-4. Nechat doběhnout kategorizaci, překlady a obohacení v rámci denního rozpočtu 3 USD; sledovat podíl kategorie „other" (dnes 85 %).
+Ověřeno čtením kódu, historie a databáze 1. 1. 2027:
 
-## Fáze 3 – Skutečná data místo ukázkových
+- `supabase/functions/check-job-liveness/index.ts` již kontroluje dostupnost, řeší 429 pomocí backoffu, používá lease a při 404/410 mění `is_active`. Odpověď neanalyzuje obsahově. `last_liveness_check` se aktualizuje také po některých neprůkazných výsledcích; není důkazem posledního úspěšného potvrzení nabídky.
+- `supabase/functions/archiles-enrich/index.ts` má skóre důvěry a úplnosti, ale obohacení je navázané na AI. Nenahrazuje požadovaných šest kvalitativních stavů.
+- Schéma `public_jobs` obsahuje `needs_review`, `trust_score`, `data_completeness`, `enriched_at`, `last_liveness_check` a `is_active`. Dotaz na kvalitativní tabulky/sloupce nepotvrdil samostatný Job Quality Gate.
+- `src/lib/jobPay.ts` již rozlišuje doloženou částku, měnu, jednotku a hrubou/čistou mzdu. Quality Gate nebude zavádět odlišná pravidla odhadování nebo převodu mezd.
+- AI je v `ai_gateway_state` pozastavená, status 403, důvod `credit_limit_reached`.
+- Aktuální aktivní nabídky / prázdné popisy: Equinor 123/123; The Muse 8/8; Remotive 9/9; N26 6/3; HelloFresh 93/46. Jde o okamžitý stav, nikoliv neměnná čísla auditu.
+- The Muse má v `job_sources` poslední stav `error` s HTTP 404 seznamového API; Remotive a NAV poslední stav `success`. Záznamy `ingest_logs` pro `nav_no_feed:NAV Norway` mají 2 120 běhů a součet přidaných nabídek 0. Úspěch zdroje proto neprokazuje funkční přísun nabídek.
+- Workday adaptér používá omezená data seznamu a označení `workday_limited_data`. Greenhouse má detailní načítání; NAV adaptér ponechává popis prázdný a pracuje s `_feed_entry`. Přesnou příčinu každého konkrétního selhání bude nutné odlišit od hypotéz.
 
-1. `SavedJobs.tsx`: dohledávat uložené nabídky v katalogu a ve snímcích `job_snapshots`, ne v `mockJobs`.
-2. `DailyInsights.tsx` a `PatternInsightsPanel.tsx`: počítat z uživatelových shod a katalogu.
-3. Prvky bez reálných dat dočasně skrýt: Market Heat Index, Unknown Engine, jazykový test ve Skill Boosteru. Kód zůstane, jen se nezobrazí.
-4. `RealValueInsight`: ponechat jen tam, kde existují ověřená čísla; jinak skrýt.
+## Postup realizace
 
-## Fáze 4 – Katalog a zdroje
+### 1. Kontrolní bod a mapování vstupů
 
-1. Zjistit, proč NAV Norway hlásí úspěch a nepřidává nabídky, a opravit.
-2. Opravit nebo vypnout The Muse a WeWorkRemotely.
-3. Navrhnout zdroje pro NO, AT, CZ, SK (pod 300 aktivních nabídek každá). Přidání každého zdroje až po schválení a kontrole podmínek použití.
-4. Minimální mzdy pro SE, CH, AT, DK, FI, IT, ES, US, CA doplnit jen z ověřených údajů od majitele.
+Zaznamenat výchozí commit, pracovní změny a hranice zásahu. Připravit mapu existujících polí a původu důkazů: katalog, původní data, výsledky dostupnosti a historický audit. Nezaměňovat odhad, příznak obohacení či obecný zdrojový status za potvrzenou skutečnost o nabídce.
 
-## Fáze 5 – Účet a právní náležitosti
+Nezasahovat do ingestu, liveness, matching, vyhledávacích funkcí, odemykání ani statistik homepage. Modul bude samostatný a v této fázi nebude importován do produkčního čtecího nebo zapisovacího toku.
 
-1. Obnova zapomenutého hesla (odkaz na přihlášení, stránka pro nové heslo).
-2. Ověřit přihlášení přes Google a Apple; co nebude nastavené, skrýt.
-3. Stránky Obchodní podmínky, Ochrana osobních údajů a Cookies s odkazy v patičce a u registrace. Texty dodá majitel; do té doby jen struktura bez smyšleného obsahu.
-4. Souhlas s cookies, pokud zůstane zapnuté měření návštěvnosti.
+### 2. Čistý modul hodnocení
 
-## Fáze 6 – Platby a e-maily
+Připravit typovaný modul v `supabase/functions/_shared/job-quality/`, bez `Deno.serve`, klienta databáze, AI a vedlejších účinků. Oddělit vstupní typy, metodiku, jednotlivá pravidla, rozhodování, detekci duplicit a agregaci výsledků.
 
-1. Stránku Premium přeložit do češtiny a angličtiny, zobrazit zvolenou měnu a ceny načítat z Paddle.
-2. Ověřit zrušení a obnovení předplatného v testovacím režimu.
-3. Majitel dokončí ověření u Paddle po zveřejnění.
-4. Ověřit odesílací doménu pro e-maily a projít celý firemní tok se skutečnou firmou: registrace, schválení, nabídka, přihláška, upozornění.
+Vstup obsahuje nabídku, explicitní čas hodnocení a důkazy s původem a datem. Výstup obsahuje stav, důvody, závažnost, pole, druh důkazu, verzi metodiky a čas kontroly. Výstup nepřepisuje `is_active`, `needs_review`, obsah nabídky ani původní skóre.
 
-## Fáze 7 – Jednotnost a výkon
+Pro každé hodnocené pole rozlišit:
+- doloženou hodnotu;
+- chybějící hodnotu v katalogu;
+- doloženou absenci v skutečně prohlédnutém originálu;
+- skutečný rozpor či neplatnou hodnotu;
+- neověřený původní stav.
 
-1. Sjednotit název (Norgejobs jako značka, Leslie jako asistentka) v titulcích, e-mailech a textech.
-2. Doplnit překlady na stránkách, které míchají češtinu a angličtinu (hlavně `Premium.tsx`, `NotificationsPopover.tsx`).
-3. Výkon databáze: úprava pravidel přístupu vyhodnocovaných po řádcích, sloučení zdvojených pravidel, 6 chybějících indexů.
-4. Kontrola hlavních stránek na mobilu (390 px) a desktopu.
+Chybějící pole v DB samo neprokazuje absenci v originálu. Bez čerstvého obsahového důkazu nelze nabídku označit APPROVED.
 
-## Mimo rozsah (nové funkce, jen na výslovné zadání)
+### 3. Metodika v1 a precedence stavů
 
-- Autopilot
-- E-mailové a push notifikace
-- Správa uživatelů v administraci
+Stavy jsou rozhodnutím pravidel, nikoli přejmenováním stávajícího skóre. Ukládat všechny nalezené důvody, i když konečný stav určí závažnější pravidlo.
 
-## Otevřené otázky pro majitele
+| Stav | Navržené rozhodovací pravidlo |
+|---|---|
+| EXPIRED | Potvrzené ukončení konkrétní nabídky, průkazné 404/410 jejího detailu nebo doložené datum expirace v minulosti. Ne 404 seznamového API ani obecné stáří. |
+| REJECTED | Jednoznačně nepoužitelný nebo zakázaný odkaz či průkaz, že nejde o pracovní nabídku; pouze silný konkrétní důkaz. Ne chybějící mzda/popisek/nejistá duplicita. |
+| NEEDS_REVIEW | Doložený rozpor zaměstnavatele, identity či geografie; chybné mzdové rozpětí; podezření na duplicitu nebo stáří vyžadující kontrolu. |
+| UNVERIFIED | Chybí dostatečný aktuální důkaz platnosti; HTTP 429, blokace, timeout, 5xx, samotné 200 nebo nedostatečná identifikace stránky. |
+| NEEDS_ENRICHMENT | Platnost a identita potvrzeny, bez zásadního rozporu, ale chybí doplnitelné základní údaje či dostatečný popis. |
+| APPROVED | Potvrzená aktuální konkrétní nabídka, dostatečné základní údaje, bez blokujícího rozporu. Neznamená garantovanou pravdivost všech tvrzení zaměstnavatele. |
 
-- Nový měsíční AI limit
-- Měna a výše cen Premium
-- Texty právních stránek a údaje provozovatele
-- Odesílací doména pro e-maily
-- Které trhy mají při doplňování zdrojů přednost
+Precedence: průkazná expirace → průkazné zamítnutí → doložený rozpor ke kontrole → nedostatečné ověření → doplnění → schválení. Nikdy neodvozovat expiraci jen z `is_active=false`; může mít jiný důvod.
 
-## Technické detaily
+Hodnocené oblasti:
+- **Odkaz:** oddělit HTTP dostupnost od identity nabídky. Rozpoznat detail, přesměrování na obecnou kariérní stránku, přihlašovací či blokovací stránku a průkazný text ukončení. Porovnat identifikátor/název/firmu tam, kde je důkaz dostupný. Zastaralé důkazy nezakládají schválení.
+- **Popis a název:** normalizace HTML a prázdného obsahu; počáteční hranice krátkého popisu 100 znaků je varování k doplnění, ne automatické zamítnutí. Chybějící titul nebo obecná zástupná hodnota vyžaduje doplnění či kontrolu podle důkazu.
+- **Zaměstnavatel:** odlišit doloženou firmu od názvu agregátoru. Shoda s portálem je podnět ke kontrole, ne důkaz podvodu.
+- **Geografie:** jistý rozpor jen podle výslovné, nezaměnitelné země v lokalitě/originálu. Remote/Global/Multiple nebo nejednoznačné město nejsou automaticky chybné; evidovat rozsah a nejistotu. Nikdy nedosazovat sídlo zaměstnavatele jako místo výkonu práce.
+- **Mzda:** kladné konečné částky, pořadí rozpětí, doložená měna/jednotka; neodhadovat jednotku z výše částky. Zachovat rozdíl mezi chybějící, odhadovanou a chybnou mzdou. Neznámá jurisdikce není právní závěr; chybějící mzda sama nevede k REJECTED. Právní porušení lze hodnotit jen s výslovně doloženým pravidlem, jeho účinností a použitelnou jurisdikcí; tato fáze nezavádí odhadované právní předpisy.
+- **Pracovní podmínky:** doložený úvazek, pracovní doba, ubytování, jazyky a benefity; neznámý údaj není splněný požadavek. Absence nepovinného benefitu není vada.
+- **Stáří:** používat doložené datum zveřejnění; `created_at`/`fetched_at` označit pouze jako jiný typ časového údaje. Počáteční hranice >90 dní dává podnět ke kontrole, nikoli expiraci. Navržená platnost obsahového ověření pro APPROVED je nejvýše 7 dní; vše verzované a testovatelné.
+- **Duplicity:** oddělit přesnou shodu URL/zdrojového ID od podezřelé shody titul–firma–lokalita. Zachovat relevantní parametry a rozdílné země/obočky; bez automatického výběru vítěze, slučování a mazání.
 
-- Fáze 1 je převážně migrace databáze (pravidla přístupu, oprávnění funkcí, spouštěč na `user_access`, nové funkce pro počítání zobrazení) a úprava `useUserAccess.ts`, aby volal server.
-- Ověření plánovače použije existující `verify_ingest_cron_secret` a hlavičku `x-cron-secret`, stejně jako `check-job-liveness`.
-- Pravidla, která aplikace počítá nebo povoluje (Premium, limity), dostanou testy vedle stávajících v `src/lib` a `src/test`.
-- Každá fáze: kontrola sestavení, testy, průchod v běžící aplikaci jako dotčený uživatel, poté samostatné uložení.
-- Fáze 1 a 2 na sebe nenavazují a lze je dělat souběžně; fáze 3 potřebuje fázi 2 jen pro ověření párování.
+### 4. Nezápisový shadow režim
+
+Připravit ručně spouštěný lokální nástroj, ne novou veřejnou funkci nebo cron. Spuštění nikdy nebude zapisovat do Lovable Cloud, spouštět existující ingest/liveness funkce ani dělat skryté AI požadavky. Žádný service-role klíč nebude vyžadován ani zveřejněn.
+
+Čtení přes povolenou analytickou cestu Lovable Cloud. Explicitní výběr potřebných katalogových polí, stabilní stránkování podle unikátního klíče a pokračování až do skutečného konce, nikoliv předpoklad 1 000 řádků. Do reportu uvést časový interval čtení a rozdíly způsobené tím, že již existující úlohy mohou katalog během čtení měnit.
+
+Výchozí skutečný běh: aktivní katalog; neaktivní záznamy samostatně jako souhrn a případně označený diagnostický vzorek. Přesné/pravděpodobné duplicity vyhodnotit nad celým načteným rozsahem, nikoli izolovaně po stránkách. Pokud čtení selže či je omezené, označit report jako částečný a uvést skutečné pokrytí.
+
+Report podle zdroje a země: počty stavů, hlavní důvody, chybějící/chybné/neověřené údaje, stáří, duplicity a pokrytí důkazů. Výsledky deterministického hodnocení DB nejsou totéž jako živé obsahové ověření originálů. Bez obsahových důkazů je UNVERIFIED očekávaný výsledek, nikoli selhání modulu.
+
+Případné ruční HTTP ověření omezit na malý diagnostický vzorek šesti zdrojů; pouze veřejné adresy, bez zasílání uživatelských dat. Využít stávající `safeFetch.ts`, omezení velikosti, timeout a ochranu přesměrování. Neobcházet blokace/429; pokud původní obsah nelze průkazně vyhodnotit, zůstává neověřený. Nespouštět rozsáhlý crawler.
+
+### 5. Cílená diagnostika šesti zdrojů
+
+Equinor: omezený Workday seznam, detailní URL, chybějící popisy, rozdíl mezi 200/429 a konkrétní 404. The Muse/Remotive: seznam versus skutečný detail, prázdné popisy a zástupná firma. N26: dostupnost detailu a původ popisu. HelloFresh: chybějící popis a auditní podezření na nesoulad lokality a země. NAV: nulový přísun, dostupné logy a kontrakt feedu/paginace.
+
+Každý závěr označit jako potvrzený kódem/databází, ověřený originálem, historický nález nebo dosud nepotvrzenou hypotézu. Žádné hromadné opravy, přepínání zdrojů nebo nový ingest.
+
+### 6. Automatické testy a bezpečnostní regrese
+
+Syntetické nabídky bez produkčních zápisů; testy čistého modulu vedle existujících Vitest testů. Samostatný test pro každé pravidlo a hraniční případ:
+- všech šest stavů a jejich precedence;
+- 200 se skutečnou identitou proti obecné/ukončené stránce; 429, 403, timeout, 5xx a 404 seznamu proti detailu;
+- chybějící versus nedostupný versus chybný údaj;
+- chybějící mzda, neznámá jurisdikce, odhad, chybějící jednotka, vadné rozpětí;
+- geografická nejednoznačnost a doložený rozpor;
+- datum zveřejnění versus importu, stáří a expirační datum;
+- přesné a podezřelé duplicity včetně přechodu mezi stránkami;
+- reprodukovatelnost času/metodiky a neměnnost vstupů;
+- žádné síťové/AI/DB vedlejší účinky evaluátoru; shadow čtení bez zapisovacích operací;
+- správná agregace a přiznání částečného čtení.
+
+Spustit cílené a stávající automatické testy s omezenými pracovníky; kontrola sestavení. Zápisové živé testy předchozích fází nespouštět. Zachování oprávnění a katalogových toků potvrdit také diffem: žádná změna RLS, čtecích RPC, ledgeru ani produkčních importů modulu. Neprohlašovat praktický Free/Premium zápisový průchod za provedený.
+
+### 7. Návrh uložení, dokumentace a zastavení
+
+Foundation nevyžaduje žádnou aplikovanou migraci. Případný návrh uložit pouze do dokumentace mimo migrační journal: nullable `quality_status`, `quality_reasons`, `quality_methodology_version`, `quality_checked_at` na `public_jobs`, se stejnou serverovou ochranou a bez vystavení v uzamčených kartách. Žádný backfill, triggery či změna visibility v této fázi. Historii všech hodnocení případně navrhnout až jako samostatné rozšíření.
+
+Závěrečný český report: seznam skutečně změněných souborů a commitů, metodika, skutečné výsledky testů, shadow výsledky a jejich pokrytí, diagnostika šesti zdrojů, neprovedené kontroly a rizika. Jasně oddělit hotový modul od budoucího zapojení do ingestu, ukládání a viditelnosti. Další fáze a finální komplexní audit před spuštěním zůstávají podmíněné novým schválením. Po reportu se zastavit; nepublikovat.
