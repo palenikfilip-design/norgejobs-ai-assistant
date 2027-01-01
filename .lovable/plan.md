@@ -4,7 +4,7 @@
 
 Připravit rozšiřitelný, deterministický modul kvality pracovních nabídek a skutečný nezápisový shadow report. Kvalita, pravdivost, aktuálnost a relevance mají přednost před velikostí katalogu. Jde o základ systému, nikoli o zapnutí filtrace podle kvality.
 
-Bez změn designu, cen, plateb, předplatného, oprávnění, limitů Free/Premium nebo viditelnosti nabídek. Bez AI, nových automatizací, mazání, produkčních zápisových testů a nasazení funkcí. Případnou migraci pouze navrhnout; její aplikace bude vyžadovat další samostatné schválení. Neprovádět úklid ani jiné nedokončené úkoly předchozích fází.
+Bez změn designu, cen, plateb, předplatného, oprávnění, limitů Free/Premium nebo viditelnosti nabídek. Bez AI, nových automatizací, mazání, produkčních zápisových testů a nasazení funkcí. Případnou migraci pouze navrhnout; její aplikace bude vyžadovat další samostatné schválení. Neřešit úkoly předchozích fází.
 
 ## Ověřený výchozí stav
 
