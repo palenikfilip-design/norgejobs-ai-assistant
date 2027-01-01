@@ -21,15 +21,13 @@ Ověřeno čtením kódu, historie a databáze 1. 1. 2027:
 
 ## Postup realizace
 
-### 1. Kontrolní bod a mapování vstupů
+### 1. Kontrolní bod
 
-Zaznamenat výchozí commit, pracovní změny a hranice zásahu. Připravit mapu existujících polí a původu důkazů: katalog, původní data, výsledky dostupnosti a historický audit. Nezaměňovat odhad, příznak obohacení či obecný zdrojový status za potvrzenou skutečnost o nabídce.
-
-Nezasahovat do ingestu, liveness, matching, vyhledávacích funkcí, odemykání ani statistik homepage. Modul bude samostatný a v této fázi nebude importován do produkčního čtecího nebo zapisovacího toku.
+Zaznamenat výchozí commit a pracovní změny. Zmapovat původ důkazů; odhad či obecný status zdroje není potvrzením nabídky. Modul nezapojovat do ingestu, liveness, matching, odemykání ani statistik.
 
 ### 2. Čistý modul hodnocení
 
-Připravit typovaný modul v `supabase/functions/_shared/job-quality/`, bez `Deno.serve`, klienta databáze, AI a vedlejších účinků. Oddělit vstupní typy, metodiku, jednotlivá pravidla, rozhodování, detekci duplicit a agregaci výsledků.
+Typovaný modul `supabase/functions/_shared/job-quality/` bez serveru, DB klienta, AI a vedlejších účinků; oddělit typy, metodiku, pravidla, rozhodování, duplicity a agregaci.
 
 Vstup obsahuje nabídku, explicitní čas hodnocení a důkazy s původem a datem. Výstup obsahuje stav, důvody, závažnost, pole, druh důkazu, verzi metodiky a čas kontroly. Výstup nepřepisuje `is_active`, `needs_review`, obsah nabídky ani původní skóre.
 
@@ -71,7 +69,7 @@ Hodnocené oblasti:
 
 Připravit ručně spouštěný lokální nástroj, ne novou veřejnou funkci nebo cron. Spuštění nikdy nebude zapisovat do Lovable Cloud, spouštět existující ingest/liveness funkce ani dělat skryté AI požadavky. Žádný service-role klíč nebude vyžadován ani zveřejněn.
 
-Čtení přes povolenou analytickou cestu Lovable Cloud. Explicitní výběr potřebných katalogových polí, stabilní stránkování podle unikátního klíče a pokračování až do skutečného konce, nikoliv předpoklad 1 000 řádků. Do reportu uvést časový interval čtení a rozdíly způsobené tím, že již existující úlohy mohou katalog během čtení měnit.
+Číst pouze potřebná pole přes povolenou analytickou cestu Lovable Cloud, stabilně stránkovat podle unikátního klíče až do konce; nepředpokládat limit 1 000 řádků. Uvést interval čtení a možnost souběžných změn existujícími úlohami.
 
 Výchozí skutečný běh: aktivní katalog; neaktivní záznamy samostatně jako souhrn a případně označený diagnostický vzorek. Přesné/pravděpodobné duplicity vyhodnotit nad celým načteným rozsahem, nikoli izolovaně po stránkách. Pokud čtení selže či je omezené, označit report jako částečný a uvést skutečné pokrytí.
 
@@ -79,11 +77,11 @@ Report podle zdroje a země: počty stavů, hlavní důvody, chybějící/chybn�
 
 Případné ruční HTTP ověření omezit na malý diagnostický vzorek šesti zdrojů; pouze veřejné adresy, bez zasílání uživatelských dat. Využít stávající `safeFetch.ts`, omezení velikosti, timeout a ochranu přesměrování. Neobcházet blokace/429; pokud původní obsah nelze průkazně vyhodnotit, zůstává neověřený. Nespouštět rozsáhlý crawler.
 
-### 5. Cílená diagnostika šesti zdrojů
+### 5. Diagnostika šesti zdrojů
 
-Equinor: omezený Workday seznam, detailní URL, chybějící popisy, rozdíl mezi 200/429 a konkrétní 404. The Muse/Remotive: seznam versus skutečný detail, prázdné popisy a zástupná firma. N26: dostupnost detailu a původ popisu. HelloFresh: chybějící popis a auditní podezření na nesoulad lokality a země. NAV: nulový přísun, dostupné logy a kontrakt feedu/paginace.
+Equinor: omezený seznam, detail a 200/429 proti konkrétní 404. The Muse/Remotive: seznam versus detail, popis a zástupná firma. N26: dostupnost detailu a původ popisu. HelloFresh: popis a auditní podezření na geografický rozpor. NAV: nulový přísun, logy a kontrakt feedu/paginace.
 
-Každý závěr označit jako potvrzený kódem/databází, ověřený originálem, historický nález nebo dosud nepotvrzenou hypotézu. Žádné hromadné opravy, přepínání zdrojů nebo nový ingest.
+Oddělit aktuální důkazy, historické nálezy a hypotézy. Žádné opravy, vypínání zdrojů ani ingest.
 
 ### 6. Automatické testy a bezpečnostní regrese
 
@@ -99,10 +97,10 @@ Syntetické nabídky bez produkčních zápisů; testy čistého modulu vedle ex
 - žádné síťové/AI/DB vedlejší účinky evaluátoru; shadow čtení bez zapisovacích operací;
 - správná agregace a přiznání částečného čtení.
 
-Spustit cílené a stávající automatické testy s omezenými pracovníky; kontrola sestavení. Zápisové živé testy předchozích fází nespouštět. Zachování oprávnění a katalogových toků potvrdit také diffem: žádná změna RLS, čtecích RPC, ledgeru ani produkčních importů modulu. Neprohlašovat praktický Free/Premium zápisový průchod za provedený.
+Spustit cílené a stávající automatické testy s omezenými pracovníky a kontrolu sestavení. Nespouštět živé zápisové testy. Diff musí potvrdit neměnnost RLS, RPC, ledgeru a produkčních toků; Free/Premium zápisový průchod označit jako neprovedený.
 
 ### 7. Návrh uložení, dokumentace a zastavení
 
 Foundation nevyžaduje žádnou aplikovanou migraci. Případný návrh uložit pouze do dokumentace mimo migrační journal: nullable `quality_status`, `quality_reasons`, `quality_methodology_version`, `quality_checked_at` na `public_jobs`, se stejnou serverovou ochranou a bez vystavení v uzamčených kartách. Žádný backfill, triggery či změna visibility v této fázi. Historii všech hodnocení případně navrhnout až jako samostatné rozšíření.
 
-Závěrečný český report: seznam skutečně změněných souborů a commitů, metodika, skutečné výsledky testů, shadow výsledky a jejich pokrytí, diagnostika šesti zdrojů, neprovedené kontroly a rizika. Jasně oddělit hotový modul od budoucího zapojení do ingestu, ukládání a viditelnosti. Další fáze a finální komplexní audit před spuštěním zůstávají podmíněné novým schválením. Po reportu se zastavit; nepublikovat.
+Český report: změněné soubory/commity, metodika, skutečné testy a shadow výsledky s pokrytím, šest zdrojů, neověřené oblasti a rizika. Oddělit hotový modul od návrhů zapojení. Další fáze vyžaduje schválení; finální komplexní audit před spuštěním zůstává povinný. Po reportu zastavit, nepublikovat.
