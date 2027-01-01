@@ -17,7 +17,6 @@ Ověřeno čtením kódu, historie a databáze 1. 1. 2027:
 - AI je v `ai_gateway_state` pozastavená, status 403, důvod `credit_limit_reached`.
 - Aktuální aktivní nabídky / prázdné popisy: Equinor 123/123; The Muse 8/8; Remotive 9/9; N26 6/3; HelloFresh 93/46. Jde o okamžitý stav, nikoliv neměnná čísla auditu.
 - The Muse má v `job_sources` poslední stav `error` s HTTP 404 seznamového API; Remotive a NAV poslední stav `success`. Záznamy `ingest_logs` pro `nav_no_feed:NAV Norway` mají 2 120 běhů a součet přidaných nabídek 0. Úspěch zdroje proto neprokazuje funkční přísun nabídek.
-- Workday adaptér používá omezená data seznamu a označení `workday_limited_data`. Greenhouse má detailní načítání; NAV adaptér ponechává popis prázdný a pracuje s `_feed_entry`. Přesnou příčinu každého konkrétního selhání bude nutné odlišit od hypotéz.
 
 ## Postup realizace
 
@@ -67,13 +66,13 @@ Hodnocené oblasti:
 
 ### 4. Nezápisový shadow režim
 
-Připravit ručně spouštěný lokální nástroj, ne novou veřejnou funkci nebo cron. Spuštění nikdy nebude zapisovat do Lovable Cloud, spouštět existující ingest/liveness funkce ani dělat skryté AI požadavky. Žádný service-role klíč nebude vyžadován ani zveřejněn.
+Ručně spouštěný lokální nástroj, bez veřejného endpointu, cronu, zápisů, spouštění ingest/liveness a AI. Bez service-role klíče.
 
 Číst pouze potřebná pole přes povolenou analytickou cestu Lovable Cloud, stabilně stránkovat podle unikátního klíče až do konce; nepředpokládat limit 1 000 řádků. Uvést interval čtení a možnost souběžných změn existujícími úlohami.
 
 Výchozí skutečný běh: aktivní katalog; neaktivní záznamy samostatně jako souhrn a případně označený diagnostický vzorek. Přesné/pravděpodobné duplicity vyhodnotit nad celým načteným rozsahem, nikoli izolovaně po stránkách. Pokud čtení selže či je omezené, označit report jako částečný a uvést skutečné pokrytí.
 
-Report podle zdroje a země: počty stavů, hlavní důvody, chybějící/chybné/neověřené údaje, stáří, duplicity a pokrytí důkazů. Výsledky deterministického hodnocení DB nejsou totéž jako živé obsahové ověření originálů. Bez obsahových důkazů je UNVERIFIED očekávaný výsledek, nikoli selhání modulu.
+Agregace podle zdroje/země: stavy, důvody, chybějící/chybné/neověřené údaje, stáří, duplicity a pokrytí. Hodnocení DB není živé ověření originálu; bez důkazů je UNVERIFIED očekávané.
 
 Případné ruční HTTP ověření omezit na malý diagnostický vzorek šesti zdrojů; pouze veřejné adresy, bez zasílání uživatelských dat. Využít stávající `safeFetch.ts`, omezení velikosti, timeout a ochranu přesměrování. Neobcházet blokace/429; pokud původní obsah nelze průkazně vyhodnotit, zůstává neověřený. Nespouštět rozsáhlý crawler.
 
