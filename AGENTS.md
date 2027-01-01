@@ -32,3 +32,5 @@
 - Structured offer filters are decided only by the server function catalog_candidate_ids (one candidate set for the catalog count, its page and filter_job_ids for recommended results); they read only what job_preview sends for a locked card, and the browser never filters those fields itself — both modes agree and no filter can probe hidden data. Language requirements and benefits reach a locked card only as ISO codes and fixed-vocabulary tags (job_required_languages, job_benefit_tags), never as original text.
 
 - Recommended preset reads are query-keyed by user and all selected preset IDs, paged through get_my_matches, and never trigger AI; stored results are unique per user, preset and offer URL (match-jobs upserts on that key), union cards retain an existing stored score and preserve per-preset groups — prevents stale selection races and invented scores.
+
+- Job Quality Gate lives in `supabase/functions/_shared/job-quality` as pure deterministic evaluation; manual shadow/probe scripts never join production readers or writers, so quality state cannot alter catalog visibility without separately approved integration.

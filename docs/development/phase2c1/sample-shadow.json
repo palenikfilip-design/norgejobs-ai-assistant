@@ -1,0 +1,1472 @@
+{
+  "startedAt": "2027-01-01T22:31:47.715Z",
+  "finishedAt": "2027-01-01T22:31:48.172Z",
+  "complete": true,
+  "countsBefore": [
+    {
+      "is_active": false,
+      "total": 197716
+    },
+    {
+      "is_active": true,
+      "total": 90673
+    }
+  ],
+  "countsAfter": [
+    {
+      "is_active": false,
+      "total": 197716
+    },
+    {
+      "is_active": true,
+      "total": 90673
+    }
+  ],
+  "scope": "explicit_input",
+  "methodology": {
+    "version": "2C.1-v1.2.0",
+    "parametersProvisional": true,
+    "maxEvidenceDays": 7,
+    "reviewAgeDays": 90,
+    "minDescriptionCharacters": 100
+  },
+  "comparison": {
+    "version": "2C.1-comparison-v1",
+    "goldStandardVersion": "LESLIE-GOLD-STANDARD-v1.0",
+    "comparisonStatus": "SHADOW_REFERENCE_ONLY",
+    "parametersProvisional": true
+  },
+  "indicatorMethodologies": [
+    "catalog-field-inventory-v1",
+    "explicit-invariants-and-offer-bound-original-comparison-v1",
+    "fresh-detail-status-plus-content-identity-v1",
+    "abroad-information-inventory-v1"
+  ],
+  "uncertainty": [
+    "No overall correctness percentage; verified accuracy is paired with coverage",
+    "Catalog presence is not original truth",
+    "Full-catalog link evidence coverage may be zero",
+    "Working parameters require calibration against the approved Gold Standard"
+  ],
+  "evaluatedAt": "2027-01-01T22:31:48.172Z",
+  "total": {
+    "total": 10,
+    "statuses": {
+      "APPROVED": 0,
+      "NEEDS_ENRICHMENT": 0,
+      "NEEDS_REVIEW": 5,
+      "REJECTED": 0,
+      "EXPIRED": 0,
+      "UNVERIFIED": 5
+    },
+    "reasons": {
+      "link_unverified": 10,
+      "salary_missing": 10,
+      "salary_needs_enrichment_or_review": 10,
+      "work_type_unknown": 10,
+      "accommodation_unknown": 10,
+      "benefits_unknown": 10,
+      "working_hours_unknown": 10,
+      "description_missing": 8,
+      "location_country_conflict": 1,
+      "language_requirements_unknown": 6,
+      "employer_may_be_aggregator": 4,
+      "country_missing": 6,
+      "posted_date_unknown": 6,
+      "location_missing": 2
+    },
+    "evidenceKinds": {
+      "unverified": 24,
+      "missing_catalog": 78,
+      "invalid": 1
+    },
+    "linkVerified": 0,
+    "originalChecked": 0,
+    "indicators": {
+      "completeness": {
+        "totalFields": 140,
+        "present": 41,
+        "missing": 98,
+        "unavailableOriginal": 0,
+        "invalid": 1,
+        "uncertain": 0,
+        "originalFieldsCovered": 0
+      },
+      "abroadInformation": {
+        "totalFields": 100,
+        "present": 15,
+        "missing": 84,
+        "unavailableOriginal": 0,
+        "invalid": 1,
+        "uncertain": 0,
+        "originalFieldsCovered": 0
+      },
+      "correctness": {
+        "checkedInvariants": 6,
+        "originalComparisons": 0,
+        "originalAgreements": 0,
+        "originalContradictions": 0,
+        "offersWithContradictions": 1
+      },
+      "availability": {
+        "UNVERIFIED": 10
+      },
+      "gold": {
+        "scored": 0,
+        "unscored": 10,
+        "preliminary": 10,
+        "scoreSum": 0,
+        "recommendations": {
+          "NOT_RECOMMENDED": 10
+        },
+        "gates": {
+          "current_specific_offer_not_confirmed:UNVERIFIED": 10,
+          "application_method_not_confirmed:UNVERIFIED": 10,
+          "source_use_permission_not_confirmed:UNVERIFIED": 10,
+          "no_unresolved_fraud_not_confirmed:UNVERIFIED": 10,
+          "not_test_offer_not_confirmed:UNVERIFIED": 10,
+          "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 10,
+          "empty_description:REVIEW_REQUIRED": 8,
+          "location_country_conflict:REVIEW_REQUIRED": 1
+        },
+        "criteria": {
+          "relevant": 530,
+          "assessed": 30,
+          "documented": 30
+        },
+        "areas": {
+          "identity": {
+            "offers": 10,
+            "scored": 10,
+            "pointsSum": 50,
+            "relevant": 120,
+            "assessed": 30,
+            "documented": 30
+          },
+          "truth_traceability": {
+            "offers": 10,
+            "scored": 0,
+            "pointsSum": 0,
+            "relevant": 80,
+            "assessed": 0,
+            "documented": 0
+          },
+          "conditions_requirements": {
+            "offers": 10,
+            "scored": 0,
+            "pointsSum": 0,
+            "relevant": 130,
+            "assessed": 0,
+            "documented": 0
+          },
+          "pay": {
+            "offers": 10,
+            "scored": 0,
+            "pointsSum": 0,
+            "relevant": 100,
+            "assessed": 0,
+            "documented": 0
+          },
+          "abroad_practical": {
+            "offers": 10,
+            "scored": 0,
+            "pointsSum": 0,
+            "relevant": 100,
+            "assessed": 0,
+            "documented": 0
+          }
+        }
+      },
+      "dataCondition": {
+        "INCOMPLETE_DATA": 9,
+        "DEMONSTRATED_ISSUES": 1
+      }
+    }
+  },
+  "sources": {
+    "greenhouse:hellofresh": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 1,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 1
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "working_hours_unknown": 2,
+        "description_missing": 1,
+        "location_country_conflict": 1
+      },
+      "evidenceKinds": {
+        "unverified": 4,
+        "missing_catalog": 11,
+        "invalid": 1
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 12,
+          "missing": 15,
+          "unavailableOriginal": 0,
+          "invalid": 1,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 5,
+          "missing": 14,
+          "unavailableOriginal": 0,
+          "invalid": 1,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 4,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 1
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2,
+            "empty_description:REVIEW_REQUIRED": 1,
+            "location_country_conflict:REVIEW_REQUIRED": 1
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 1,
+          "DEMONSTRATED_ISSUES": 1
+        }
+      }
+    },
+    "greenhouse:n26": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 0,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 2
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "working_hours_unknown": 2,
+        "description_missing": 1,
+        "language_requirements_unknown": 1
+      },
+      "evidenceKinds": {
+        "unverified": 4,
+        "missing_catalog": 12
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 12,
+          "missing": 16,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 5,
+          "missing": 15,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 2,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2,
+            "empty_description:REVIEW_REQUIRED": 1
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "portal:Remotive": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 2,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 0
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "employer_may_be_aggregator": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "language_requirements_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2
+      },
+      "evidenceKinds": {
+        "unverified": 6,
+        "missing_catalog": 18
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 6,
+          "missing": 22,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 2,
+          "missing": 18,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "portal:The Muse": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 2,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 0
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "employer_may_be_aggregator": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "location_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2,
+        "language_requirements_unknown": 1
+      },
+      "evidenceKinds": {
+        "unverified": 6,
+        "missing_catalog": 19
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 5,
+          "missing": 23,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 1,
+          "missing": 19,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "workday:equinor": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 0,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 2
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "language_requirements_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2
+      },
+      "evidenceKinds": {
+        "unverified": 4,
+        "missing_catalog": 18
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 6,
+          "missing": 22,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 2,
+          "missing": 18,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    }
+  },
+  "countries": {
+    "United States": {
+      "total": 1,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 0,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 1
+      },
+      "reasons": {
+        "link_unverified": 1,
+        "salary_missing": 1,
+        "salary_needs_enrichment_or_review": 1,
+        "work_type_unknown": 1,
+        "accommodation_unknown": 1,
+        "benefits_unknown": 1,
+        "working_hours_unknown": 1
+      },
+      "evidenceKinds": {
+        "unverified": 2,
+        "missing_catalog": 5
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 14,
+          "present": 7,
+          "missing": 7,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 10,
+          "present": 3,
+          "missing": 7,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 2,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 1
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 1,
+          "preliminary": 1,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 1
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 1,
+            "application_method_not_confirmed:UNVERIFIED": 1,
+            "source_use_permission_not_confirmed:UNVERIFIED": 1,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 1,
+            "not_test_offer_not_confirmed:UNVERIFIED": 1,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 1
+          },
+          "criteria": {
+            "relevant": 53,
+            "assessed": 3,
+            "documented": 3
+          },
+          "areas": {
+            "identity": {
+              "offers": 1,
+              "scored": 1,
+              "pointsSum": 5,
+              "relevant": 12,
+              "assessed": 3,
+              "documented": 3
+            },
+            "truth_traceability": {
+              "offers": 1,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 8,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 1,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 13,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 1,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 10,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 1,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 10,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 1
+        }
+      }
+    },
+    "Germany": {
+      "total": 3,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 1,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 2
+      },
+      "reasons": {
+        "link_unverified": 3,
+        "description_missing": 2,
+        "location_country_conflict": 1,
+        "salary_missing": 3,
+        "salary_needs_enrichment_or_review": 3,
+        "work_type_unknown": 3,
+        "accommodation_unknown": 3,
+        "benefits_unknown": 3,
+        "working_hours_unknown": 3,
+        "language_requirements_unknown": 1
+      },
+      "evidenceKinds": {
+        "unverified": 6,
+        "missing_catalog": 18,
+        "invalid": 1
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 42,
+          "present": 17,
+          "missing": 24,
+          "unavailableOriginal": 0,
+          "invalid": 1,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 30,
+          "present": 7,
+          "missing": 22,
+          "unavailableOriginal": 0,
+          "invalid": 1,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 4,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 1
+        },
+        "availability": {
+          "UNVERIFIED": 3
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 3,
+          "preliminary": 3,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 3
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 3,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "location_country_conflict:REVIEW_REQUIRED": 1,
+            "application_method_not_confirmed:UNVERIFIED": 3,
+            "source_use_permission_not_confirmed:UNVERIFIED": 3,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 3,
+            "not_test_offer_not_confirmed:UNVERIFIED": 3,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 3
+          },
+          "criteria": {
+            "relevant": 159,
+            "assessed": 9,
+            "documented": 9
+          },
+          "areas": {
+            "identity": {
+              "offers": 3,
+              "scored": 3,
+              "pointsSum": 15,
+              "relevant": 36,
+              "assessed": 9,
+              "documented": 9
+            },
+            "truth_traceability": {
+              "offers": 3,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 24,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 3,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 39,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 3,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 30,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 3,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 30,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "DEMONSTRATED_ISSUES": 1,
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "Remote": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 2,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 0
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "employer_may_be_aggregator": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "language_requirements_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2
+      },
+      "evidenceKinds": {
+        "unverified": 6,
+        "missing_catalog": 18
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 6,
+          "missing": 22,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 2,
+          "missing": 18,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "Global": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 2,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 0
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "employer_may_be_aggregator": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "location_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2,
+        "language_requirements_unknown": 1
+      },
+      "evidenceKinds": {
+        "unverified": 6,
+        "missing_catalog": 19
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 5,
+          "missing": 23,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 1,
+          "missing": 19,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    },
+    "Multiple": {
+      "total": 2,
+      "statuses": {
+        "APPROVED": 0,
+        "NEEDS_ENRICHMENT": 0,
+        "NEEDS_REVIEW": 0,
+        "REJECTED": 0,
+        "EXPIRED": 0,
+        "UNVERIFIED": 2
+      },
+      "reasons": {
+        "link_unverified": 2,
+        "description_missing": 2,
+        "country_missing": 2,
+        "salary_missing": 2,
+        "salary_needs_enrichment_or_review": 2,
+        "work_type_unknown": 2,
+        "accommodation_unknown": 2,
+        "benefits_unknown": 2,
+        "language_requirements_unknown": 2,
+        "working_hours_unknown": 2,
+        "posted_date_unknown": 2
+      },
+      "evidenceKinds": {
+        "unverified": 4,
+        "missing_catalog": 18
+      },
+      "linkVerified": 0,
+      "originalChecked": 0,
+      "indicators": {
+        "completeness": {
+          "totalFields": 28,
+          "present": 6,
+          "missing": 22,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "abroadInformation": {
+          "totalFields": 20,
+          "present": 2,
+          "missing": 18,
+          "unavailableOriginal": 0,
+          "invalid": 0,
+          "uncertain": 0,
+          "originalFieldsCovered": 0
+        },
+        "correctness": {
+          "checkedInvariants": 0,
+          "originalComparisons": 0,
+          "originalAgreements": 0,
+          "originalContradictions": 0,
+          "offersWithContradictions": 0
+        },
+        "availability": {
+          "UNVERIFIED": 2
+        },
+        "gold": {
+          "scored": 0,
+          "unscored": 2,
+          "preliminary": 2,
+          "scoreSum": 0,
+          "recommendations": {
+            "NOT_RECOMMENDED": 2
+          },
+          "gates": {
+            "current_specific_offer_not_confirmed:UNVERIFIED": 2,
+            "empty_description:REVIEW_REQUIRED": 2,
+            "application_method_not_confirmed:UNVERIFIED": 2,
+            "source_use_permission_not_confirmed:UNVERIFIED": 2,
+            "no_unresolved_fraud_not_confirmed:UNVERIFIED": 2,
+            "not_test_offer_not_confirmed:UNVERIFIED": 2,
+            "external_salary_requires_enrichment_or_review:REVIEW_REQUIRED": 2
+          },
+          "criteria": {
+            "relevant": 106,
+            "assessed": 6,
+            "documented": 6
+          },
+          "areas": {
+            "identity": {
+              "offers": 2,
+              "scored": 2,
+              "pointsSum": 10,
+              "relevant": 24,
+              "assessed": 6,
+              "documented": 6
+            },
+            "truth_traceability": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 16,
+              "assessed": 0,
+              "documented": 0
+            },
+            "conditions_requirements": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 26,
+              "assessed": 0,
+              "documented": 0
+            },
+            "pay": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            },
+            "abroad_practical": {
+              "offers": 2,
+              "scored": 0,
+              "pointsSum": 0,
+              "relevant": 20,
+              "assessed": 0,
+              "documented": 0
+            }
+          }
+        },
+        "dataCondition": {
+          "INCOMPLETE_DATA": 2
+        }
+      }
+    }
+  }
+}

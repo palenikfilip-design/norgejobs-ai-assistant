@@ -79,3 +79,8 @@
 
 - [ ] Fáze 2B.3B.2: Premium regrese, audit mzdových dat, měnové přepočty a společné finanční filtry; AI zachovat pozastavenou.
 - [ ] Budoucí samostatné funkce (nyní neimplementovat): dostupnost mezd při sběru/obohacení, životní náklady, ověřená čistá mzda, kupní síla, jazykové úrovně a rozšíření profesí po získání dat.
+
+- [x] Fáze 2C.1: izolovaný Job Quality Gate v1.2, Gold Standard v1.0, 279/279 testů, 90 683 nabídek v nezápisovém shadow, 10 HTTP kontrol; report docs/development/phase2c1/report.md. Žádné produkční migrace ani změny viditelnosti.
+- [ ] Po Fázi 2C.1 pouze po samostatném schválení: vyhodnotit shadow výsledky, návrh uložení kvality a případné opravy zdrojů; automatické filtrování katalogu nyní nezapínat.
+- [x] Doplnění 2C.1: oddělit úplnost, správnost, dostupnost nabídky a informace pro práci v zahraničí; u všech uvést metodiku, pokrytí a nejistotu, parametry označit pracovní a připravit Gold Standard porovnání bez smyšleného standardu.
+- [x] Gold Standard v1.0: uložit dodaný referenční standard, zmapovat existující/chybějící pole, implementovat shadow LGS a tvrdé brány, připravit pět syntetických vzorů a varianty; budoucí agenty ani databázovou architekturu nezavádět.
